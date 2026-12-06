@@ -111,6 +111,7 @@ THE SOFTWARE.
 #include "OgreShadowCameraSetupPlaneOptimal.h"
 #include "OgreShadowCameraSetupPSSM.h"
 #include "OgreSimpleRenderable.h"
+#include "OgreStereoConsistency.h"
 #include "OgreSkeleton.h"
 #include "OgreSkeletonInstance.h"
 #include "OgreSkeletonManager.h"
