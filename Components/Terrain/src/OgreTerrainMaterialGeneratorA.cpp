@@ -49,7 +49,10 @@ namespace Ogre
         {
             auto pssm = RTShader::ShaderGenerator::getSingleton().createSubRenderState(RTShader::SRS_SHADOW_MAPPING);
             if (pssmSetup)
+            {
                 pssm->setParameter("split_points", pssmSetup->getSplitPoints());
+                pssm->setParameter("transition_width", Any(pssmSetup->getCascadeBoundaryBlend()));
+            }
             return pssm;
         }
     }

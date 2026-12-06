@@ -100,6 +100,8 @@ protected:
     // Shadow texture parameters.
     struct ShadowTextureParams
     {                   
+        // The min range of this shadow texture in terms of PSSM.
+        Real mMinRange;
         // The max range of this shadow texture in terms of PSSM (far plane of viewing camera).
         Real mMaxRange;
         // The shadow map sampler index.
@@ -159,6 +161,8 @@ protected:
     ShadowTextureParamsList mShadowTextureParamsList;
     // Split points parameter.
     UniformParameterPtr mPSSplitPoints;
+    // Half-width of the cross-fade band around internal split points.
+    UniformParameterPtr mPSSMTransitionWidths;
     // The source light view projection matrix combined with world matrix.
     UniformParameterPtr mWorldViewProjMatrices;
     // Vertex shader input position parameter.  
@@ -173,6 +177,7 @@ protected:
     ParameterPtr mPSLocalShadowFactor;
 
     float mPCFxSamples;
+    float mTransitionWidth;
     bool mUseTextureCompare;
     bool mUseColourShadows;
     bool mDebug;

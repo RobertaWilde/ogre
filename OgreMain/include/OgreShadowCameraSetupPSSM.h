@@ -60,13 +60,104 @@ namespace Ogre
         typedef std::vector<Real> SplitPointList;
         typedef std::vector<Real> OptimalAdjustFactorList;
 
+        /** State of a cascade for the current frame. */
+        enum CascadeSwitchState
+        {
+            /// Camera is stationary; the cascade is not moving or blending.
+            CASCADE_STABLE,
+            /// The cascade is following camera motion.
+            CASCADE_MOVING,
+            /// The cascade is cross-fading due to camera motion or a split change.
+            CASCADE_BLENDING,
+            /// The split count or split points changed; the table was rebuilt.
+            CASCADE_REBUILT
+        };
+
+        /** One row of the per-frame cascade state table.
+
+            The table maps a cascade to its camera-space coverage, its shadow map
+            and its transition state. It is rebuilt at least once per frame and is
+            intentionally kept small so that a 4-cascade update stays well below
+            the 1 ms budget.
+        */
+        struct CascadeInfo
+        {
+            /// Cascade index / shadow map layer.
+            size_t cascadeIndex;
+            /// Near distance of the receiver coverage (including split padding).
+            Real coverageNear;
+            /// Far distance of the receiver coverage (including split padding).
+            Real coverageFar;
+            /// Shadow texture (array layer) used by this cascade.
+            size_t shadowMapIndex;
+            /// Current cascade transition state.
+            CascadeSwitchState switchState;
+            /// Start of the overlap band around the cascade far boundary.
+            Real transitionStart;
+            /// End of the overlap band around the cascade far boundary.
+            Real transitionEnd;
+            /// Boundary shared with the next cascade. 0 for the last cascade.
+            Real boundaryDepth;
+            /// Weight of the new (moving) coverage, in [0, 1].
+            Real transitionWeight;
+            /// True when the overlap band is centred on the shared split point.
+            bool boundaryAligned;
+
+            CascadeInfo()
+                : cascadeIndex(0), coverageNear(0), coverageFar(0), shadowMapIndex(0),
+                  switchState(CASCADE_STABLE), transitionStart(0), transitionEnd(0),
+                  boundaryDepth(0), transitionWeight(0), boundaryAligned(false)
+            {
+            }
+        };
+
+        typedef std::vector<CascadeInfo> CascadeInfoList;
+
     private:
         uint mSplitCount;
         SplitPointList mSplitPoints;
         OptimalAdjustFactorList mOptimalAdjustFactors;
         Real mSplitPadding;
 
+        /// Per-frame cascade -> coverage -> shadow map -> switch state table.
+        mutable CascadeInfoList mCascadeTable;
+        /// Camera position used by the last table update.
+        mutable Vector3 mLastCascadeCameraPosition;
+        /// Smoothed camera position used by the transition weights.
+        mutable Vector3 mSmoothedCascadeCameraPosition;
+        /// Camera direction used by the last table update.
+        mutable Vector3 mLastCascadeCameraDirection;
+        /// True once at least one table update has been performed.
+        mutable bool mCascadeTableValid;
+        /// Split count used by the current table.
+        mutable uint mCascadeTableSplitCount;
+        /// Split points used by the current table.
+        mutable SplitPointList mCascadeTableSplitPoints;
+        /// Render frame that produced the current table.
+        mutable unsigned long mLastCascadeTableFrame;
+
+        /// Camera movement below this distance is treated as stationary.
+        Real mCascadeStableThreshold;
+        /// Per-frame damping factor for moving cascades (0 = frozen, 1 = snap).
+        Real mCascadeMotionSmoothing;
+        /// Relative width of the cross-fade band around an internal split.
+        Real mCascadeBoundaryBlend;
+        /// Optional upper bound for the per-frame table update, in milliseconds.
+        Real mCascadeUpdateBudget;
+        /// Duration of the most recent table update, in milliseconds.
+        mutable Real mLastCascadeUpdateMs;
+
+        mutable std::vector<Affine3> mCascadeViewMatrices;
+        mutable std::vector<Matrix4> mCascadeProjectionMatrices;
+        mutable std::vector<bool> mCascadeMatrixValid;
+
         mutable size_t mCurrentIteration;
+
+        void invalidateCascadeTable() const;
+        void updateCascadeTable(const Vector3& cameraPosition, const Vector3& cameraDirection,
+                               Real deltaTime) const;
+        void rebuildCascadeTable() const;
+        void blendCascadeMatrix(size_t cascadeIndex, Camera* texCam) const;
 
     public:
         /// @deprecated use create()
@@ -111,6 +202,63 @@ namespace Ogre
         Real getSplitPadding() const { return mSplitPadding; }
         /// Get the number of splits. 
         uint getSplitCount() const { return mSplitCount; }
+
+        /** Set the amount of camera movement that is still treated as stationary.
+
+            Keeping a small dead zone prevents sub-texel camera motion from
+            updating the cascade table and from re-introducing shadow swimming.
+        */
+        void setCascadeStableThreshold(Real distance) { mCascadeStableThreshold = distance; }
+        Real getCascadeStableThreshold() const { return mCascadeStableThreshold; }
+
+        /** Set the per-frame damping factor used when the camera moves.
+
+            0 freezes the cascade matrices, 1 snaps immediately to the new
+            coverage. Values around 0.25 provide a stable transition without
+            adding noticeable lag.
+        */
+        void setCascadeMotionSmoothing(Real factor) { mCascadeMotionSmoothing = factor; }
+        Real getCascadeMotionSmoothing() const { return mCascadeMotionSmoothing; }
+
+        /** Set the relative width of the overlap band around internal splits.
+
+            The band is aligned to the shared split point and is also used by the
+            integrated PSSM shader when blending adjacent shadow maps.
+        */
+        void setCascadeBoundaryBlend(Real ratio) { mCascadeBoundaryBlend = ratio; }
+        Real getCascadeBoundaryBlend() const { return mCascadeBoundaryBlend; }
+
+        /** Set the per-frame cascade table update budget in milliseconds. */
+        void setCascadeUpdateBudget(Real milliseconds) { mCascadeUpdateBudget = milliseconds; }
+        Real getCascadeUpdateBudget() const { return mCascadeUpdateBudget; }
+
+        /** Duration of the most recent cascade table update in milliseconds. */
+        Real getLastCascadeUpdateTime() const { return mLastCascadeUpdateMs; }
+
+        /** Update the cascade table once for the current frame.
+
+            This is normally called automatically for iteration 0 by
+            getShadowCamera(), but can also be called explicitly by a renderer
+            that wants to update the table before traversing its lights.
+        */
+        void beginCascadeFrame(const Camera* cam, Real deltaTime = 0.0f) const;
+
+        /** Update the cascade table from an explicit camera position and direction. */
+        void beginCascadeFrame(const Vector3& cameraPosition, const Vector3& cameraDirection,
+                               Real deltaTime = 0.0f) const;
+
+        /** Return the current cascade state table. */
+        const CascadeInfoList& getCascadeTable() const { return mCascadeTable; }
+
+        /** Find the two cascades participating in a spatial transition.
+
+            If @p viewDepth is inside an internal overlap band, @p lowerCascade and
+            @p upperCascade identify the adjacent rows and @p weight is the blend
+            weight of the upper cascade. At the exact split point the weight is
+            0.5. A point outside every overlap band returns false.
+        */
+        bool getCascadeTransition(Real viewDepth, size_t& lowerCascade, size_t& upperCascade,
+                                  Real& weight) const;
 
         /// Returns a LiSPSM shadow camera with PSSM splits base on iteration.
         void getShadowCamera(const Ogre::SceneManager *sm, const Ogre::Camera *cam,

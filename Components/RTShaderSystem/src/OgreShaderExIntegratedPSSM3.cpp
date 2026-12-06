@@ -28,6 +28,8 @@ THE SOFTWARE.
 #include "OgreShaderPrecompiledHeaders.h"
 #ifdef RTSHADER_SYSTEM_BUILD_EXT_SHADERS
 
+#include <algorithm>
+
 #define SGX_LIB_INTEGRATEDPSSM                      "SGXLib_IntegratedPSSM"
 
 namespace Ogre {
@@ -44,6 +46,7 @@ const String SRS_SHADOW_MAPPING = "SGX_IntegratedPSSM3";
 IntegratedPSSM3::IntegratedPSSM3()
 {
     mPCFxSamples = 2;
+    mTransitionWidth = 0.08f;
     mUseTextureCompare = false;
     mUseColourShadows = false;
     mDebug = false;
@@ -67,7 +70,8 @@ void IntegratedPSSM3::updateGpuProgramsParams(Renderable* rend, const Pass* pass
     if (mMultiLightCount > 1)
         return;
 
-    Vector4 vSplitPoints;
+    Vector4 vSplitPoints(0, 0, 0, 0);
+    Vector4 vTransitionWidths(0, 0, 0, 0);
 
     for(size_t i = 0; i < mShadowTextureParamsList.size() - 1; i++)
     {
@@ -86,6 +90,31 @@ void IntegratedPSSM3::updateGpuProgramsParams(Renderable* rend, const Pass* pass
 
     mPSSplitPoints->setGpuParameter(vSplitPoints);
 
+    for (size_t i = 0; i + 1 < mShadowTextureParamsList.size(); ++i)
+    {
+        const Real lowerRange =
+            mShadowTextureParamsList[i].mMaxRange - mShadowTextureParamsList[i].mMinRange;
+        const Real upperRange =
+            mShadowTextureParamsList[i + 1].mMaxRange - mShadowTextureParamsList[i].mMaxRange;
+        const Real halfWidth =
+            std::max(static_cast<Real>(0), std::min(lowerRange, upperRange)) *
+            mTransitionWidth * static_cast<Real>(0.5);
+        if (halfWidth <= 0)
+            continue;
+
+        const Real boundary = mShadowTextureParamsList[i].mMaxRange;
+        auto projectDepth = [&](Real depth)
+        {
+            auto tmp = proj * Vector4(0, 0, -depth, 1);
+            return tmp[2] / tmp[3];
+        };
+        vTransitionWidths[i] =
+            Math::Abs(projectDepth(boundary + halfWidth) - projectDepth(boundary - halfWidth)) *
+            static_cast<Real>(0.5);
+    }
+
+    mPSSMTransitionWidths->setGpuParameter(vTransitionWidths);
+
 }
 
 //-----------------------------------------------------------------------
@@ -94,6 +123,7 @@ void IntegratedPSSM3::copyFrom(const SubRenderState& rhs)
     const IntegratedPSSM3& rhsPssm= static_cast<const IntegratedPSSM3&>(rhs);
 
     mPCFxSamples = rhsPssm.mPCFxSamples;
+    mTransitionWidth = rhsPssm.mTransitionWidth;
     mUseTextureCompare = rhsPssm.mUseTextureCompare;
     mUseColourShadows = rhsPssm.mUseColourShadows;
     mDebug = rhsPssm.mDebug;
@@ -104,6 +134,7 @@ void IntegratedPSSM3::copyFrom(const SubRenderState& rhs)
     ShadowTextureParamsConstIterator itSrc = rhsPssm.mShadowTextureParamsList.begin();
     for (auto& p : mShadowTextureParamsList)
     {
+        p.mMinRange = itSrc->mMinRange;
         p.mMaxRange = itSrc->mMaxRange;
         ++itSrc;
     }
@@ -146,12 +177,14 @@ bool IntegratedPSSM3::preAddToRenderState(const RenderState* renderState,
 //-----------------------------------------------------------------------
 void IntegratedPSSM3::setSplitPoints(const SplitPointList& newSplitPoints)
 {
-    OgreAssert(newSplitPoints.size() <= 5, "at most 5 split points are supported");
+    OgreAssert(newSplitPoints.size() >= 2 && newSplitPoints.size() <= 5,
+               "2 to 5 split points are supported");
 
     mShadowTextureParamsList.resize(newSplitPoints.size() - 1);
 
     for (size_t i = 1; i < newSplitPoints.size(); ++i)
     {
+        mShadowTextureParamsList[i - 1].mMinRange = newSplitPoints[i - 1];
         mShadowTextureParamsList[i - 1].mMaxRange = newSplitPoints[i];
     }
 }
@@ -172,6 +205,10 @@ bool IntegratedPSSM3::setParameter(const String& name, const String& value)
             return false;
 
         return true;
+    }
+    else if (name == "transition_width")
+    {
+        return StringConverter::parse(value, mTransitionWidth);
     }
     else if (name == "light_count")
     {
@@ -201,6 +238,11 @@ void IntegratedPSSM3::setParameter(const String& name, const Any& value)
     else if (name == "array_texture")
     {
         mUseArrayTexture = any_cast<bool>(value);
+        return;
+    }
+    else if (name == "transition_width")
+    {
+        mTransitionWidth = any_cast<Real>(value);
         return;
     }
 
@@ -236,6 +278,7 @@ bool IntegratedPSSM3::resolveParameters(ProgramSet* programSet)
 
     // Resolve computed local shadow colour parameter.
     mPSSplitPoints = psProgram->resolveParameter(GCT_FLOAT4, "pssm_split_points");
+    mPSSMTransitionWidths = psProgram->resolveParameter(GCT_FLOAT4, "pssm_transition_widths");
 
     int lightIndex = 0;
 
@@ -355,7 +398,7 @@ bool IntegratedPSSM3::addPSInvocation(Program* psProgram, const int groupOrder)
             stage.div(In(mPSInDepth).z(), In(mPSInDepth).w(), fdepth);
         else
             stage.assign(In(mPSInDepth).z(), fdepth);
-        std::vector<Operand> params = {In(fdepth), In(mPSSplitPoints)};
+        std::vector<Operand> params = {In(fdepth), In(mPSSplitPoints), In(mPSSMTransitionWidths)};
 
         for(auto& texp : mShadowTextureParamsList)
         {

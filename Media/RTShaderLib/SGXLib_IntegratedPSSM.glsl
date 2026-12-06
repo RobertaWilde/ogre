@@ -125,7 +125,8 @@ void SGX_ShadowPCF4(in SAMPLER_TYPE shadowMap, in f32vec4 shadowMapPos, in vec2 
 
 //-----------------------------------------------------------------------------
 void SGX_ComputeShadowFactor_PSSM3(in float32_t fDepth,
-							in vec4 vSplitPoints,	
+							in vec4 vSplitPoints,
+							in vec4 vTransitionWidths,
 							in vec4 lightPosition0,
 							in SAMPLER_TYPE shadowMap0,
 							in vec2 invShadowMapSize0,
@@ -150,14 +151,16 @@ void SGX_ComputeShadowFactor_PSSM3(in float32_t fDepth,
 {
 #if !defined(OGRE_REVERSED_Z) && !defined(OGRE_HLSL) && !defined(VULKAN)
 	vSplitPoints = vSplitPoints * 0.5 + 0.5; // convert -1..1 to 0..1
+	vTransitionWidths = vTransitionWidths * 0.5;
 #endif
 
 #ifdef OGRE_REVERSED_Z
 	vSplitPoints = vec4_splat(1.0) - vSplitPoints;
 	fDepth = 1.0 - fDepth;
 #endif
+	vTransitionWidths = abs(vTransitionWidths);
 
-	if (fDepth  <= vSplitPoints.x)
+	if (fDepth <= vSplitPoints.x - vTransitionWidths.x)
 	{
 		SGX_ShadowPCF4(shadowMap0, lightPosition0, invShadowMapSize0, PSSM_LAYER_ARG(0.0) oShadowFactor);
 #ifdef DEBUG_PSSM
@@ -165,21 +168,80 @@ void SGX_ComputeShadowFactor_PSSM3(in float32_t fDepth,
 #endif
 	}
 #if PSSM_NUM_SPLITS > 2
-	else if (fDepth <= vSplitPoints.y)
+	else if (fDepth < vSplitPoints.x + vTransitionWidths.x)
 	{
-		SGX_ShadowPCF4(shadowMap1, lightPosition1, invShadowMapSize1, PSSM_LAYER_ARG(1.0) oShadowFactor);
-#ifdef DEBUG_PSSM
-        oDiffuse.rgb = mix(oDiffuse.rgb, vec3(0.0, 1.0, 0.0), 0.8);
-#endif
+		float s0, s1;
+		SGX_ShadowPCF4(shadowMap0, lightPosition0, invShadowMapSize0, PSSM_LAYER_ARG(0.0) s0);
+		SGX_ShadowPCF4(shadowMap1, lightPosition1, invShadowMapSize1, PSSM_LAYER_ARG(1.0) s1);
+		float t = clamp((fDepth - (vSplitPoints.x - vTransitionWidths.x)) /
+		                max(2.0 * vTransitionWidths.x, 0.00001), 0.0, 1.0);
+		t = t * t * (3.0 - 2.0 * t);
+		oShadowFactor = mix(s0, s1, t);
+	}
+#else
+	else if (fDepth < vSplitPoints.x + vTransitionWidths.x)
+	{
+		float s0, s1;
+		SGX_ShadowPCF4(shadowMap0, lightPosition0, invShadowMapSize0, PSSM_LAYER_ARG(0.0) s0);
+		SGX_ShadowPCF4(shadowMap3, lightPosition3, invShadowMapSize3,
+		               PSSM_LAYER_ARG(float(PSSM_NUM_SPLITS - 1)) s1);
+		float t = clamp((fDepth - (vSplitPoints.x - vTransitionWidths.x)) /
+		                max(2.0 * vTransitionWidths.x, 0.00001), 0.0, 1.0);
+		t = t * t * (3.0 - 2.0 * t);
+		oShadowFactor = mix(s0, s1, t);
 	}
 #endif
 #if PSSM_NUM_SPLITS > 3
-	else if (fDepth <= vSplitPoints.z)
+	else if (fDepth <= vSplitPoints.y - vTransitionWidths.y)
+	{
+		SGX_ShadowPCF4(shadowMap1, lightPosition1, invShadowMapSize1, PSSM_LAYER_ARG(1.0) oShadowFactor);
+#ifdef DEBUG_PSSM
+		oDiffuse.rgb = mix(oDiffuse.rgb, vec3(0.0, 1.0, 0.0), 0.8);
+#endif
+	}
+	else if (fDepth < vSplitPoints.y + vTransitionWidths.y)
+	{
+		float s1, s2;
+		SGX_ShadowPCF4(shadowMap1, lightPosition1, invShadowMapSize1, PSSM_LAYER_ARG(1.0) s1);
+		SGX_ShadowPCF4(shadowMap2, lightPosition2, invShadowMapSize2, PSSM_LAYER_ARG(2.0) s2);
+		float t = clamp((fDepth - (vSplitPoints.y - vTransitionWidths.y)) /
+		                max(2.0 * vTransitionWidths.y, 0.00001), 0.0, 1.0);
+		t = t * t * (3.0 - 2.0 * t);
+		oShadowFactor = mix(s1, s2, t);
+	}
+	else if (fDepth <= vSplitPoints.z - vTransitionWidths.z)
 	{
         SGX_ShadowPCF4(shadowMap2, lightPosition2, invShadowMapSize2, PSSM_LAYER_ARG(2.0) oShadowFactor);
 #ifdef DEBUG_PSSM
 		oDiffuse.rgb = mix(oDiffuse.rgb, vec3(1.0, 1.0, 0.0), 0.8);
 #endif
+	}
+	else if (fDepth < vSplitPoints.z + vTransitionWidths.z)
+	{
+		float s2, s3;
+		SGX_ShadowPCF4(shadowMap2, lightPosition2, invShadowMapSize2, PSSM_LAYER_ARG(2.0) s2);
+		SGX_ShadowPCF4(shadowMap3, lightPosition3, invShadowMapSize3,
+		               PSSM_LAYER_ARG(float(PSSM_NUM_SPLITS - 1)) s3);
+		float t = clamp((fDepth - (vSplitPoints.z - vTransitionWidths.z)) /
+		                max(2.0 * vTransitionWidths.z, 0.00001), 0.0, 1.0);
+		t = t * t * (3.0 - 2.0 * t);
+		oShadowFactor = mix(s2, s3, t);
+	}
+#elif PSSM_NUM_SPLITS > 2
+	else if (fDepth <= vSplitPoints.y - vTransitionWidths.y)
+	{
+		SGX_ShadowPCF4(shadowMap1, lightPosition1, invShadowMapSize1, PSSM_LAYER_ARG(1.0) oShadowFactor);
+	}
+	else if (fDepth < vSplitPoints.y + vTransitionWidths.y)
+	{
+		float s1, s2;
+		SGX_ShadowPCF4(shadowMap1, lightPosition1, invShadowMapSize1, PSSM_LAYER_ARG(1.0) s1);
+		SGX_ShadowPCF4(shadowMap3, lightPosition3, invShadowMapSize3,
+		               PSSM_LAYER_ARG(float(PSSM_NUM_SPLITS - 1)) s2);
+		float t = clamp((fDepth - (vSplitPoints.y - vTransitionWidths.y)) /
+		                max(2.0 * vTransitionWidths.y, 0.00001), 0.0, 1.0);
+		t = t * t * (3.0 - 2.0 * t);
+		oShadowFactor = mix(s1, s2, t);
 	}
 #endif
 	else if (fDepth <= vSplitPoints.w)

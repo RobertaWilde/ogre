@@ -495,6 +495,21 @@ pssmSetup->setOptimalAdjustFactor(2, 0.5);
 mSceneMgr->setShadowCameraSetup(Ogre::ShadowCameraSetupPtr(pssmSetup));
 ```
 
+`PSSMShadowCameraSetup` also keeps a per-frame table mapping each cascade to
+its coverage interval, shadow map index and transition state. The table is
+available through `getCascadeTable()` and is updated automatically before the
+first split is rendered. It can also be refreshed explicitly with
+`beginCascadeFrame()` when an application controls shadow rendering itself.
+
+Internal split boundaries use a small overlap band instead of a hard switch.
+`setCascadeBoundaryBlend()` controls the relative band width (8% by default)
+and the integrated PSSM shader cross-fades the two neighbouring shadow maps
+inside it. Camera motion below `setCascadeStableThreshold()` keeps the
+previous cascade matrices unchanged, while `setCascadeMotionSmoothing()`
+controls how quickly moving cascades follow the camera. The last update time
+is reported in milliseconds by `getLastCascadeUpdateTime()`; the default
+`setCascadeUpdateBudget(1.0)` documents the 4-cascade budget.
+
 The Shadow Caster Vertex and Fragment programs are the same as the regular shadow mapping techniques.
 
 But some changes have to be made to the shaders of the Shadow Receiver as well as the program definition, because now we are sending three shadow map splits (in this example).
