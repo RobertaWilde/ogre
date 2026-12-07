@@ -67,6 +67,7 @@ if (OGRE_BUILD_TESTS)
     if (OGRE_BUILD_COMPONENT_RTSHADERSYSTEM)
       set(OGRE_LIBRARIES ${OGRE_LIBRARIES} OgreRTShaderSystem)
       list(APPEND SOURCE_FILES Components/RTShaderSystemTests.cpp)
+      include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../Components/RTShaderSystem/src)
     endif ()
     
     if(TARGET OgreGLSupport)

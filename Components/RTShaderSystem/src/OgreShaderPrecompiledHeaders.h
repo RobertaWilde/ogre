@@ -81,6 +81,7 @@ THE SOFTWARE.
 #include "OgreShaderExGBuffer.h"
 #include "OgreShaderExWBOIT.h"
 #include "OgreShaderCookTorranceLighting.h"
+#include "OgreShaderExSubsurfaceScattering.h"
 #include "OgreShaderImageBasedLighting.h"
 #include "OgreShaderClusteredLightCulling.h"
 
