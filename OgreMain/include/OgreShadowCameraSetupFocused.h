@@ -229,6 +229,51 @@ namespace Ogre {
             are mapped to the unit cube.
         */
         Matrix4 transformToUnitCube(const Matrix4& m, const PointListBody& body) const;
+
+        /** Aligns the shadow camera projection to the shadow map texel grid.
+
+            Without this alignment the focused shadow frustum is recentred every
+            frame as the viewer moves, so world positions are sampled at a
+            continuously shifting fractional texel location. This makes a
+            shadow appear to 'swim' (detach from its caster), an error that
+            grows with the camera distance because the focus region moves with
+            the camera.
+        @par
+            The mapped focus region is enlarged by one texel on every side and
+            its lower corner is snapped onto a global world-space grid whose
+            lines are multiples of the (constant) world-space texel size. A
+            fixed world point is therefore always sampled at the same
+            fractional texel position: the texel coordinates of any two camera
+            distances differ by whole texels only, so the shadow cannot swim
+            relative to its caster. The extra texel on every side absorbs the
+            at-most-one-texel shift, so a caster can never be clipped and lose
+            its shadow.
+        @note
+            Only directional lights use an orthographic shadow projection,
+            which is the case where a constant world-space texel size (and thus
+            a constant shadow offset at any camera distance) exists. Point and
+            spot lights are left unchanged.
+        @param light
+            Currently active light.
+        @param shadowMapWidth
+            Width of the shadow map the texture camera renders into, in texels.
+        @param shadowMapHeight
+            Height of the shadow map the texture camera renders into, in texels.
+        @param bodyB
+            Final intersection bodyB point list, used to derive the world-space
+            texel size and a stable anchor point.
+        @param LProj
+            Projection matrix in normal light space, including the focus region
+            mapping but without the final light-space switch.
+        @param LView
+            View matrix of the texture camera.
+        @return
+            The adjusted projection matrix; the input is returned unchanged for
+            non-directional lights.
+        */
+        static Matrix4 snapToTexelGrid(const Light& light,
+            uint32 shadowMapWidth, uint32 shadowMapHeight,
+            const PointListBody& bodyB, const Matrix4& LProj, const Affine3& LView);
     public:
         /// @deprecated use create()
         FocusedShadowCameraSetup(bool useAggressiveRegion = true);

@@ -29,6 +29,8 @@ THE SOFTWARE.
 
 #include "OgreStableHeaders.h"
 #include "OgreShadowCameraSetupFocused.h"
+#include "OgreLight.h"
+#include "OgreViewport.h"
 
 namespace Ogre
 {
@@ -266,6 +268,91 @@ namespace Ogre
         return mOut;
     }
     //-----------------------------------------------------------------------
+    Matrix4 FocusedShadowCameraSetup::snapToTexelGrid(const Light& light,
+        uint32 shadowMapWidth, uint32 shadowMapHeight,
+        const PointListBody& bodyB, const Matrix4& LProj, const Affine3& LView)
+    {
+        // Only the orthographic projection used by directional lights has a
+        // constant world-space texel size, which is required for a distance
+        // independent shadow offset. Perspective (point/spot) shadow maps keep
+        // their original projection.
+        if (light.getType() != Light::LT_DIRECTIONAL)
+            return LProj;
+
+        if (shadowMapWidth == 0 || shadowMapHeight == 0)
+            return LProj;
+
+        // Derive the focus region (the area mapped to the full shadow map) in
+        // light view space. The focus mapping is orthographic, so the extent
+        // divided by the shadow map resolution gives the constant world-space
+        // texel size on each axis.
+        AxisAlignedBox region;
+        for (size_t i = 0; i < bodyB.getPointCount(); ++i)
+            region.merge(LView * bodyB.getPoint(i));
+
+        const Vector3 regionMin = region.getMinimum();
+        const Vector3 regionMax = region.getMaximum();
+
+        const Real extentX = regionMax.x - regionMin.x;
+        const Real extentY = regionMax.y - regionMin.y;
+
+        if (extentX <= 0.0f || extentY <= 0.0f)
+            return LProj;
+
+        // Reserve one texel of coverage margin on every side. The margin is
+        // part of the mapped extent, so it does not change the texel size. It
+        // guarantees that every caster stays inside the shadow map even though
+        // the frustum is shifted by the snap, regardless of the camera position
+        // or the number of shadow casters in the scene.
+        const Real baseTexelX = extentX / shadowMapWidth;
+        const Real baseTexelY = extentY / shadowMapHeight;
+        const Real mappedExtentX = extentX + 2.0f * baseTexelX;
+        const Real mappedExtentY = extentY + 2.0f * baseTexelY;
+
+        // Constant world-space texel size on each axis. Because the extent is
+        // derived from the (fixed-size) camera focus region, this size does not
+        // depend on the camera distance, so the shadow keeps a constant offset
+        // from its caster at any distance.
+        const Real texelX = mappedExtentX / shadowMapWidth;
+        const Real texelY = mappedExtentY / shadowMapHeight;
+
+        if (texelX <= 0.0f || texelY <= 0.0f)
+            return LProj;
+
+        // Snap the lower corner of the mapped region onto a global world-space
+        // grid whose lines are multiples of the texel size. A fixed world
+        // point is then always sampled at the same fractional texel position,
+        // i.e. the texel coordinates of any two camera distances differ by
+        // whole texels only. The shadow therefore cannot swim relative to its
+        // caster as the camera distance changes. The floor keeps the original
+        // focus region inside the enlarged one on the lower side.
+        const Real mappedMinX = std::floor(regionMin.x / texelX) * texelX;
+        const Real mappedMinY = std::floor(regionMin.y / texelY) * texelY;
+
+        // The incoming projection maps the focus region to the unit cube with a
+        // per-axis scale of 2 / extent. Rebuild that scale/translation pair so
+        // that it maps the snapped, margin-enlarged region instead. Expressing
+        // it as a scale plus a translation keeps this an affine adjustment of
+        // the existing matrix, which is valid for the orthographic projection.
+        const Real originalScaleX = 2.0f / extentX;
+        const Real originalScaleY = 2.0f / extentY;
+        const Real scaleX = (2.0f / mappedExtentX) / originalScaleX;
+        const Real scaleY = (2.0f / mappedExtentY) / originalScaleY;
+
+        const Real targetTransX = -1.0f - 2.0f * mappedMinX / mappedExtentX;
+        const Real targetTransY = -1.0f - 2.0f * mappedMinY / mappedExtentY;
+        const Real originalTransX = -(regionMax.x + regionMin.x) / extentX;
+        const Real originalTransY = -(regionMax.y + regionMin.y) / extentY;
+        const Real shiftX = targetTransX - scaleX * originalTransX;
+        const Real shiftY = targetTransY - scaleY * originalTransY;
+
+        Matrix4 adjustment(Matrix4::IDENTITY);
+        adjustment.setScale(Vector3(scaleX, scaleY, 1.0f));
+        adjustment.setTrans(Vector3(shiftX, shiftY, 0.0f));
+
+        return adjustment * LProj;
+    }
+    //-----------------------------------------------------------------------
     void FocusedShadowCameraSetup::getShadowCamera (const SceneManager *sm, const Camera *cam, 
         const Viewport *vp, const Light *light, Camera *texCam, size_t iteration) const
     {
@@ -333,6 +420,14 @@ namespace Ogre
 
         // map bodyB to unit cube
         LProj = transformToUnitCube(LProj * LView, mPointListBodyB) * LProj;
+
+        // align the projection to the shadow map texel grid to prevent the
+        // shadow from detaching from its caster as the camera distance changes
+        const Viewport* shadowVp = texCam->getViewport();
+        LProj = snapToTexelGrid(*light,
+            shadowVp ? shadowVp->getActualWidth() : 0,
+            shadowVp ? shadowVp->getActualHeight() : 0,
+            mPointListBodyB, LProj, LView);
 
         // transform from light space to normal space: y -> z, z -> -y
         LProj = msLightSpaceToNormal * LProj;

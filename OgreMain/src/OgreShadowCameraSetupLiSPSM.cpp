@@ -29,6 +29,7 @@ THE SOFTWARE.
 
 #include "OgreStableHeaders.h"
 #include "OgreShadowCameraSetupLiSPSM.h"
+#include "OgreViewport.h"
 
 namespace Ogre
 {
@@ -275,6 +276,14 @@ namespace Ogre
 
         // map bodyB to unit cube
         LProj = transformToUnitCube(LProj * LView, mPointListBodyB) * LProj;
+
+        // align the projection to the shadow map texel grid so that shadows
+        // stay attached to their casters regardless of camera distance
+        const Viewport* shadowVp = texCam->getViewport();
+        LProj = snapToTexelGrid(*light,
+            shadowVp ? shadowVp->getActualWidth() : 0,
+            shadowVp ? shadowVp->getActualHeight() : 0,
+            mPointListBodyB, LProj, LView);
 
         // transform from light space to normal space: y -> z, z -> -y
         LProj = msLightSpaceToNormal * LProj;
