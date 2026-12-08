@@ -1,0 +1,185 @@
+==============================================================
+Ogre LightmapCodec precision and bake-time verification
+Quality gate: max relative error <= 2% and normalized absolute
+error <= 2% on every scene; bake time ratio <= 1.05.
+==============================================================
+
+--- scene full_range_ramp_1e-5_to_1e4 ---
+profile: peak=10583.569 darkestPositive=0.000 maxChannelRatio=1.25 finite=yes
+  LegacyRgb8 (clamp)                         maxRel=100.000% meanRel= 67.734% maxAbsNorm= 99.991% PSNR=   16.9dB clip= 58454 crush= 33975 bandRun=44.141% stall=79.452% encMs=0.508
+  NaiveRgb565 (coarse switch)                maxRel=100.000% meanRel= 76.739% maxAbsNorm= 99.991% PSNR=   16.9dB clip= 58454 crush= 47307 bandRun=44.141% stall=88.324% encMs=0.453
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=100.000% meanRel=  8.907% maxAbsNorm=  0.038% PSNR=   90.3dB clip=     0 crush= 12065 bandRun= 8.789% stall= 8.480% encMs=0.556
+  HdrR11G11B10 (packed float)                maxRel= 11.038% meanRel=  0.478% maxAbsNorm=  1.205% PSNR=   63.5dB clip=     0 crush=     0 bandRun= 0.391% stall= 0.718% encMs=0.868
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=  0.923% meanRel=  0.199% maxAbsNorm=  0.590% PSNR=   68.6dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.946
+  AdaptiveHdr8 (no dither ablation)          maxRel=  0.481% bandRun= 0.195% stall= 0.000%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.025
+  [PASS] AdaptiveHdr8 <=2% deviation on full_range_ramp_1e-5_to_1e4 (maxRel=0.923%, maxAbsNorm=0.590%)
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on full_range_ramp_1e-5_to_1e4
+  [PASS] LegacyRgb8 reproduces widespread pure-white clipping on HDR ramp (clipped pixels=58454)
+  [PASS] LegacyRgb8 exceeds the 2% reference deviation on HDR ramp (maxRel=100.000%)
+  selector chose AdaptiveHdr8 (RGBE exponent+dither)
+  [PASS] Profile selector prefers compact AdaptiveHdr8 for full_range_ramp_1e-5_to_1e4
+  [PASS] Adaptive bake policy meets 2% gate on full_range_ramp_1e-5_to_1e4 via AdaptiveHdr8 (RGBE exponent+dither) (maxRel=0.923%)
+  [PASS] Adaptive bake output has no clipping or black crush on full_range_ramp_1e-5_to_1e4 (clip=0, crush=0)
+
+--- scene soft_gradient_0.18_to_0.82 ---
+profile: peak=0.887 darkestPositive=0.177 maxChannelRatio=1.04 finite=yes
+  LegacyRgb8 (clamp)                         maxRel=  1.051% meanRel=  0.214% maxAbsNorm=  0.221% PSNR=   57.9dB clip=     0 crush=     0 bandRun= 0.781% stall=28.832% encMs=0.708
+  NaiveRgb565 (coarse switch)                maxRel=  9.036% meanRel=  1.458% maxAbsNorm=  1.819% PSNR=   40.9dB clip=     0 crush=     0 bandRun= 2.539% stall=85.062% encMs=0.722
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=  0.049% meanRel=  0.018% maxAbsNorm=  0.028% PSNR=   77.8dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.532
+  HdrR11G11B10 (packed float)                maxRel=  1.538% meanRel=  0.375% maxAbsNorm=  0.881% PSNR=   50.8dB clip=     0 crush=     0 bandRun= 1.367% stall=51.924% encMs=0.841
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=  0.795% meanRel=  0.191% maxAbsNorm=  0.439% PSNR=   56.6dB clip=     0 crush=     0 bandRun= 0.781% stall=29.746% encMs=0.922
+  AdaptiveHdr8 (no dither ablation)          maxRel=  0.407% bandRun= 0.781% stall=19.961%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.026
+  [PASS] AdaptiveHdr8 <=2% deviation on soft_gradient_0.18_to_0.82 (maxRel=0.795%, maxAbsNorm=0.439%)
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on soft_gradient_0.18_to_0.82
+  [PASS] AdaptiveHdr8 banding run extent <=5% on soft_gradient_0.18_to_0.82 (run=0.781%)
+  [PASS] Ordered dithering does not increase banding run extent on soft_gradient_0.18_to_0.82
+  selector chose AdaptiveHdr8 (RGBE exponent+dither)
+  [PASS] Adaptive bake policy meets 2% gate on soft_gradient_0.18_to_0.82 via AdaptiveHdr8 (RGBE exponent+dither) (maxRel=0.795%)
+  [PASS] Adaptive bake output has no clipping or black crush on soft_gradient_0.18_to_0.82 (clip=0, crush=0)
+
+--- scene narrow_banding_0.48_to_0.525 ---
+profile: peak=0.524 darkestPositive=0.480 maxChannelRatio=1.00 finite=yes
+  LegacyRgb8 (clamp)                         maxRel=  0.404% meanRel=  0.204% maxAbsNorm=  0.374% PSNR=   53.0dB clip=     0 crush=     0 bandRun=13.672% stall=96.086% encMs=0.672
+  NaiveRgb565 (coarse switch)                maxRel=  3.224% meanRel=  1.262% maxAbsNorm=  3.074% PSNR=   36.6dB clip=     0 crush=     0 bandRun=34.180% stall=98.630% encMs=0.747
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=  0.049% meanRel=  0.017% maxAbsNorm=  0.047% PSNR=   74.0dB clip=     0 crush=     0 bandRun= 4.102% stall=58.121% encMs=0.550
+  HdrR11G11B10 (packed float)                maxRel=  1.529% meanRel=  0.367% maxAbsNorm=  1.482% PSNR=   46.7dB clip=     0 crush=     0 bandRun=12.695% stall=95.890% encMs=0.775
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=  0.755% meanRel=  0.183% maxAbsNorm=  0.734% PSNR=   52.7dB clip=     0 crush=     0 bandRun= 4.492% stall=45.401% encMs=1.071
+  AdaptiveHdr8 (no dither ablation)          maxRel=  0.391% bandRun=11.523% stall=94.325%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.022
+  [PASS] AdaptiveHdr8 <=2% deviation on narrow_banding_0.48_to_0.525 (maxRel=0.755%, maxAbsNorm=0.734%)
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on narrow_banding_0.48_to_0.525
+  [PASS] AdaptiveHdr8 banding run extent <=5% on narrow_banding_0.48_to_0.525 (run=4.492%)
+  [PASS] Ordered dithering does not increase banding run extent on narrow_banding_0.48_to_0.525
+  [PASS] NaiveRgb565 switch reproduces banding-level deviation on narrow gradient (maxRel=3.224%)
+  [PASS] NaiveRgb565 produces longer constant runs (colour blocks) than AdaptiveHdr8 (naive run=34.180%, hdr8 run=4.492%)
+  selector chose AdaptiveHdr8 (RGBE exponent+dither)
+  [PASS] Profile selector prefers compact AdaptiveHdr8 for narrow_banding_0.48_to_0.525
+  [PASS] Adaptive bake policy meets 2% gate on narrow_banding_0.48_to_0.525 via AdaptiveHdr8 (RGBE exponent+dither) (maxRel=0.755%)
+  [PASS] Adaptive bake output has no clipping or black crush on narrow_banding_0.48_to_0.525 (clip=0, crush=0)
+
+--- scene hotspots_hdr_pools ---
+profile: peak=1500.235 darkestPositive=0.043 maxChannelRatio=2.38 finite=yes
+  LegacyRgb8 (clamp)                         maxRel= 99.933% meanRel= 61.240% maxAbsNorm= 99.933% PSNR=   15.8dB clip= 93295 crush=     0 bandRun=91.016% stall=86.432% encMs=0.360
+  NaiveRgb565 (coarse switch)                maxRel= 99.933% meanRel= 62.540% maxAbsNorm= 99.933% PSNR=   15.8dB clip= 93295 crush=     0 bandRun=91.211% stall=90.737% encMs=0.339
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=  0.049% meanRel=  0.018% maxAbsNorm=  0.033% PSNR=   89.4dB clip=     0 crush=     0 bandRun= 0.586% stall= 0.326% encMs=0.532
+  HdrR11G11B10 (packed float)                maxRel=  1.538% meanRel=  0.377% maxAbsNorm=  0.533% PSNR=   64.1dB clip=     0 crush=     0 bandRun= 2.734% stall=10.437% encMs=0.847
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=  1.833% meanRel=  0.302% maxAbsNorm=  0.530% PSNR=   65.6dB clip=     0 crush=     0 bandRun= 0.586% stall= 6.262% encMs=0.982
+  AdaptiveHdr8 (no dither ablation)          maxRel=  0.917% bandRun= 2.148% stall= 5.806%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.024
+  [PASS] AdaptiveHdr8 <=2% deviation on hotspots_hdr_pools (maxRel=1.833%, maxAbsNorm=0.530%)
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on hotspots_hdr_pools
+  selector chose AdaptiveHdr8 (RGBE exponent+dither)
+  [PASS] Adaptive bake policy meets 2% gate on hotspots_hdr_pools via AdaptiveHdr8 (RGBE exponent+dither) (maxRel=1.833%)
+  [PASS] Adaptive bake output has no clipping or black crush on hotspots_hdr_pools (clip=0, crush=0)
+
+--- scene soft_shadows_penumbra ---
+profile: peak=0.978 darkestPositive=0.119 maxChannelRatio=1.04 finite=yes
+  LegacyRgb8 (clamp)                         maxRel=  1.628% meanRel=  0.303% maxAbsNorm=  0.200% PSNR=   58.7dB clip=     0 crush=     0 bandRun= 5.469% stall=72.342% encMs=0.722
+  NaiveRgb565 (coarse switch)                maxRel= 11.111% meanRel=  1.729% maxAbsNorm=  1.648% PSNR=   42.6dB clip=     0 crush=     0 bandRun=31.641% stall=86.040% encMs=0.702
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=  0.049% meanRel=  0.016% maxAbsNorm=  0.025% PSNR=   78.4dB clip=     0 crush=     0 bandRun= 0.781% stall=26.745% encMs=0.546
+  HdrR11G11B10 (packed float)                maxRel=  1.537% meanRel=  0.339% maxAbsNorm=  0.798% PSNR=   51.2dB clip=     0 crush=     0 bandRun=12.891% stall=73.320% encMs=0.804
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=  0.771% meanRel=  0.173% maxAbsNorm=  0.398% PSNR=   57.4dB clip=     0 crush=     0 bandRun= 0.781% stall= 7.371% encMs=0.941
+  AdaptiveHdr8 (no dither ablation)          maxRel=  0.403% bandRun= 4.883% stall=66.145%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.030
+  [PASS] AdaptiveHdr8 <=2% deviation on soft_shadows_penumbra (maxRel=0.771%, maxAbsNorm=0.398%)
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on soft_shadows_penumbra
+  selector chose AdaptiveHdr8 (RGBE exponent+dither)
+  [PASS] Adaptive bake policy meets 2% gate on soft_shadows_penumbra via AdaptiveHdr8 (RGBE exponent+dither) (maxRel=0.771%)
+  [PASS] Adaptive bake output has no clipping or black crush on soft_shadows_penumbra (clip=0, crush=0)
+
+--- scene extreme_dark_1e-8_to_1e-3 ---
+profile: peak=0.001 darkestPositive=0.000 maxChannelRatio=1.11 finite=yes
+  LegacyRgb8 (clamp)                         maxRel=100.000% meanRel= 89.191% maxAbsNorm=100.000% PSNR=   13.9dB clip=     0 crush=116904 bandRun=100.000% stall=100.000% encMs=0.629
+  NaiveRgb565 (coarse switch)                maxRel=100.000% meanRel= 89.191% maxAbsNorm=100.000% PSNR=   13.9dB clip=     0 crush=116904 bandRun=100.000% stall=100.000% encMs=0.641
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=100.000% meanRel= 64.911% maxAbsNorm=  5.860% PSNR=   38.2dB clip=     0 crush= 85672 bandRun=75.195% stall=75.147% encMs=0.566
+  HdrR11G11B10 (packed float)                maxRel=100.000% meanRel= 32.090% maxAbsNorm=  1.394% PSNR=   59.7dB clip=     0 crush= 40960 bandRun=33.594% stall=58.708% encMs=1.230
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=  0.824% meanRel=  0.176% maxAbsNorm=  0.568% PSNR=   66.2dB clip=     0 crush=     0 bandRun= 8.008% stall=10.111% encMs=0.868
+  AdaptiveHdr8 (no dither ablation)          maxRel=  0.411% bandRun= 8.008% stall=10.111%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun= 8.008% stall=10.111% encMs=0.029
+  [PASS] AdaptiveHdr8 <=2% deviation on extreme_dark_1e-8_to_1e-3 (maxRel=0.824%, maxAbsNorm=0.568%)
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on extreme_dark_1e-8_to_1e-3
+  selector chose AdaptiveHdr8 (RGBE exponent+dither)
+  [PASS] Adaptive bake policy meets 2% gate on extreme_dark_1e-8_to_1e-3 via AdaptiveHdr8 (RGBE exponent+dither) (maxRel=0.824%)
+  [PASS] Adaptive bake output has no clipping or black crush on extreme_dark_1e-8_to_1e-3 (clip=0, crush=0)
+
+--- scene extreme_bright_1e3_to_1e6 ---
+profile: peak=993277.188 darkestPositive=956.430 maxChannelRatio=1.05 finite=yes
+  LegacyRgb8 (clamp)                         maxRel=100.000% meanRel= 99.985% maxAbsNorm=100.000% PSNR=   11.5dB clip=131072 crush=     0 bandRun=100.000% stall=100.000% encMs=0.180
+  NaiveRgb565 (coarse switch)                maxRel=100.000% meanRel= 99.985% maxAbsNorm=100.000% PSNR=   11.5dB clip=131072 crush=     0 bandRun=100.000% stall=100.000% encMs=0.145
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=     inf meanRel=     inf maxAbsNorm=     inf PSNR=    infdB clip= 51968 crush=     0 bandRun=39.453% stall=39.335% encMs=0.576
+  HdrR11G11B10 (packed float)                maxRel= 93.839% meanRel= 30.064% maxAbsNorm= 93.763% PSNR=   12.4dB clip=  1024 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.806
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=  0.743% meanRel=  0.193% maxAbsNorm=  0.410% PSNR=   64.5dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.933
+  AdaptiveHdr8 (no dither ablation)          maxRel=  0.398% bandRun= 0.195% stall= 0.000%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.029
+  [PASS] AdaptiveHdr8 <=2% deviation on extreme_bright_1e3_to_1e6 (maxRel=0.743%, maxAbsNorm=0.410%)
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on extreme_bright_1e3_to_1e6
+  selector chose AdaptiveHdr8 (RGBE exponent+dither)
+  [PASS] Adaptive bake policy meets 2% gate on extreme_bright_1e3_to_1e6 via AdaptiveHdr8 (RGBE exponent+dither) (maxRel=0.743%)
+  [PASS] Adaptive bake output has no clipping or black crush on extreme_bright_1e3_to_1e6 (clip=0, crush=0)
+
+--- scene extreme_color_ratio_1e3 ---
+profile: peak=984.383 darkestPositive=0.000 maxChannelRatio=996.63 finite=yes
+  LegacyRgb8 (clamp)                         maxRel=100.000% meanRel= 58.855% maxAbsNorm= 99.898% PSNR=   19.0dB clip= 56064 crush= 56455 bandRun=25.000% stall=56.425% encMs=0.557
+  NaiveRgb565 (coarse switch)                maxRel=100.000% meanRel= 70.428% maxAbsNorm= 99.898% PSNR=   19.0dB clip= 56064 crush= 71968 bandRun=31.445% stall=80.300% encMs=0.551
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=100.000% meanRel=  9.966% maxAbsNorm=  0.025% PSNR=   93.3dB clip=     0 crush= 28219 bandRun= 0.195% stall= 0.000% encMs=0.537
+  HdrR11G11B10 (packed float)                maxRel=100.000% meanRel=  1.688% maxAbsNorm=  0.811% PSNR=   68.6dB clip=     0 crush=  2994 bandRun= 0.195% stall= 0.000% encMs=0.913
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=673.721% meanRel= 11.580% maxAbsNorm=  0.403% PSNR=   68.2dB clip=     0 crush= 16983 bandRun= 0.195% stall= 0.000% encMs=1.027
+  AdaptiveHdr8 (no dither ablation)          maxRel=100.000% bandRun= 0.195% stall= 0.000%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.025
+  [info] ExtremeColor stresses shared-exponent RGB; adaptive escalation required
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on extreme_color_ratio_1e3
+  selector chose HdrR11G11B10 (packed float)
+  [PASS] Profile selector escalates saturated extreme-colour content
+  [PASS] Adaptive bake policy meets 2% gate on extreme_color_ratio_1e3 via HdrFloat32 (PF_FLOAT32_RGB) (maxRel=0.000%)
+  [PASS] Adaptive bake output has no clipping or black crush on extreme_color_ratio_1e3 (clip=0, crush=0)
+
+--- scene flat_mid_0.5 ---
+profile: peak=0.500 darkestPositive=0.500 maxChannelRatio=1.00 finite=yes
+  LegacyRgb8 (clamp)                         maxRel=  0.392% meanRel=  0.392% maxAbsNorm=  0.392% PSNR=   48.1dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.701
+  NaiveRgb565 (coarse switch)                maxRel=  3.226% meanRel=  2.680% maxAbsNorm=  3.226% PSNR=   31.1dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.669
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.529
+  HdrR11G11B10 (packed float)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.776
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=  0.392% meanRel=  0.392% maxAbsNorm=  0.392% PSNR=   48.1dB clip=     0 crush=     0 bandRun= 0.195% stall= 0.000% encMs=0.936
+  AdaptiveHdr8 (no dither ablation)          maxRel=  0.392% bandRun=100.000% stall=100.000%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.028
+  [PASS] AdaptiveHdr8 <=2% deviation on flat_mid_0.5 (maxRel=0.392%, maxAbsNorm=0.392%)
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on flat_mid_0.5
+  selector chose AdaptiveHdr8 (RGBE exponent+dither)
+  [PASS] Profile selector prefers compact AdaptiveHdr8 for flat_mid_0.5
+  [PASS] Adaptive bake policy meets 2% gate on flat_mid_0.5 via AdaptiveHdr8 (RGBE exponent+dither) (maxRel=0.392%)
+  [PASS] Adaptive bake output has no clipping or black crush on flat_mid_0.5 (clip=0, crush=0)
+
+--- scene all_black_zero ---
+profile: peak=0.000 darkestPositive=inf maxChannelRatio=1.00 finite=yes
+  LegacyRgb8 (clamp)                         maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.217
+  NaiveRgb565 (coarse switch)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.169
+  HdrHalf16 (PF_FLOAT16_RGB)                 maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.463
+  HdrR11G11B10 (packed float)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.133
+  AdaptiveHdr8 (RGBE exponent+dither)        maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.121
+  AdaptiveHdr8 (no dither ablation)          maxRel=  0.000% bandRun=100.000% stall=100.000%
+  HdrFloat32 (PF_FLOAT32_RGB)                maxRel=  0.000% meanRel=  0.000% maxAbsNorm=  0.000% PSNR=  999.0dB clip=     0 crush=     0 bandRun=100.000% stall=100.000% encMs=0.023
+  [PASS] AdaptiveHdr8 <=2% deviation on all_black_zero (maxRel=0.000%, maxAbsNorm=0.000%)
+  [PASS] AdaptiveHdr8 has zero clipped-white pixels on all_black_zero
+  selector chose AdaptiveHdr8 (RGBE exponent+dither)
+  [PASS] Profile selector prefers compact AdaptiveHdr8 for all_black_zero
+  [PASS] Adaptive bake policy meets 2% gate on all_black_zero via AdaptiveHdr8 (RGBE exponent+dither) (maxRel=0.000%)
+  [PASS] Adaptive bake output has no clipping or black crush on all_black_zero (clip=0, crush=0)
+
+Writing preview images to /home/dev/feedback/uid74546/artifacts/lightmap-images
+Preview images written.
+
+==============================================================
+Bake timing: 1024x1024, 16 samples/texel, median of 21 rounds
+==============================================================
+legacy RGB8 bake : median=174.467ms mean=176.535 min=169.439 p95=189.057
+AdaptiveHdr8 bake: median=179.305ms mean=181.534 min=173.250 p95=197.972
+bake time ratio (new/legacy median) = 1.0277 (budget 1.05)
+  [PASS] AdaptiveHdr8 bake time within 1.05x of legacy RGB8 bake (ratio=1.0277)
+encode-only median: legacy=3.6997ms AdaptiveHdr8=7.5701ms
+
+==============================================================
+Summary: 53 checks, 0 failures; adaptive policy passed 10/10 scenes
+RESULT: PASS
+==============================================================

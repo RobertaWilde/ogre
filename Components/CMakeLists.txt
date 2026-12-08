@@ -32,6 +32,10 @@ if (OGRE_BUILD_COMPONENT_PROPERTY)
   add_subdirectory(Property)
 endif ()
 
+if (OGRE_BUILD_COMPONENT_LIGHTMAP)
+  add_subdirectory(Lightmap)
+endif ()
+
 if (OGRE_BUILD_COMPONENT_TERRAIN)
   add_subdirectory(Terrain)
 endif ()
