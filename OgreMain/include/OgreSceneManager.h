@@ -1620,6 +1620,32 @@ namespace Ogre {
         */
         const ColourValue& getAmbientLight(void) const;
 
+        /** Enables per-light white balance normalisation.
+
+            When enabled, lights of different colour temperature are
+            chromatically adapted onto a common reference white before
+            rendering, so the same material keeps a consistent white balance
+            regardless of which light illuminates it. The correction is
+            computed independently for each light, so overlapping lights do
+            not accumulate a colour cast. It runs on the CPU while light
+            parameters are uploaded and adds no extra render passes.
+        @param enabled
+            @c true to normalise every light onto the reference white,
+            @c false to use the raw light colours (default).
+        */
+        void setWhiteBalanceEnabled(bool enabled);
+
+        /** Returns whether per-light white balance normalisation is active. */
+        bool getWhiteBalanceEnabled(void) const;
+
+        /** Sets the reference white point used by the white balance
+            normalisation. Defaults to ColourValue::White (D65 sRGB).
+        */
+        void setWhiteBalanceReferenceWhite(const ColourValue& white);
+
+        /** Returns the reference white point used by the white balance. */
+        const ColourValue& getWhiteBalanceReferenceWhite(void) const;
+
         /// @name World Geometry
         /// @{
         /** Sets the source of the 'world' geometry, i.e. the large, mainly static geometry

@@ -1973,6 +1973,26 @@ const ColourValue& SceneManager::getAmbientLight(void) const
     return mAutoParamDataSource->getAmbientLightColour();
 }
 //-----------------------------------------------------------------------
+void SceneManager::setWhiteBalanceEnabled(bool enabled)
+{
+    mAutoParamDataSource->setWhiteBalanceEnabled(enabled);
+}
+//-----------------------------------------------------------------------
+bool SceneManager::getWhiteBalanceEnabled(void) const
+{
+    return mAutoParamDataSource->getWhiteBalanceEnabled();
+}
+//-----------------------------------------------------------------------
+void SceneManager::setWhiteBalanceReferenceWhite(const ColourValue& white)
+{
+    mAutoParamDataSource->setWhiteBalanceReferenceWhite(white);
+}
+//-----------------------------------------------------------------------
+const ColourValue& SceneManager::getWhiteBalanceReferenceWhite(void) const
+{
+    return mAutoParamDataSource->getWhiteBalanceReferenceWhite();
+}
+//-----------------------------------------------------------------------
 ViewPoint SceneManager::getSuggestedViewpoint(bool random)
 {
     // By default return the origin

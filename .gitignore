@@ -22,3 +22,6 @@ cmake-build-*/
 
 # Ignore vim files
 *.swp
+
+# Runtime log
+Ogre.log

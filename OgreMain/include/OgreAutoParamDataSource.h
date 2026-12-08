@@ -61,6 +61,8 @@ namespace Ogre {
     {
     private:
         const Light& getLight(size_t index) const;
+        const ColourValue& getAdaptedLightColour(bool diffuse, size_t index) const;
+        void invalidateAdaptedLightColours() const;
         mutable Affine3 mWorldMatrix[OGRE_MAX_NUM_BONES + 1];
         mutable size_t mWorldMatrixCount;
         mutable const Affine3* mWorldMatrixArray;
@@ -114,6 +116,11 @@ namespace Ogre {
         ColourValue mAmbientLight;
         ColourValue mFogColour;
         ColourValue mShadowColour;
+        ColourValue mWhiteBalanceReferenceWhite;
+        bool mWhiteBalanceEnabled;
+        mutable ColourValue mAdaptedDiffuseColours[OGRE_MAX_SIMULTANEOUS_LIGHTS];
+        mutable ColourValue mAdaptedSpecularColours[OGRE_MAX_SIMULTANEOUS_LIGHTS];
+        mutable bool mAdaptedLightColoursValid[OGRE_MAX_SIMULTANEOUS_LIGHTS];
         Vector4f mFogParams;
         Vector4f mPointParams;
         int mPassNumber;
@@ -225,6 +232,22 @@ namespace Ogre {
 
         void setAmbientLightColour(const ColourValue& ambient);
         const ColourValue& getAmbientLightColour(void) const;
+        /** Enable or disable per-light white balance normalisation.
+
+            When enabled, every light colour is chromatically adapted onto the
+            reference white point before it reaches any shader, so lights of
+            different colour temperature no longer tint the same material
+            differently. The correction is applied independently per light,
+            therefore several overlapping lights cannot accumulate a cast.
+        */
+        void setWhiteBalanceEnabled(bool enabled);
+        bool getWhiteBalanceEnabled() const { return mWhiteBalanceEnabled; }
+        /** Set the common white point that all lights are adapted onto. */
+        void setWhiteBalanceReferenceWhite(const ColourValue& white);
+        const ColourValue& getWhiteBalanceReferenceWhite() const
+        {
+            return mWhiteBalanceReferenceWhite;
+        }
         const ColourValue& getSurfaceAmbientColour(void) const;
         const ColourValue& getSurfaceDiffuseColour(void) const;
         const ColourValue& getSurfaceSpecularColour(void) const;

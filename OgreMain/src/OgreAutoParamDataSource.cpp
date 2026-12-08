@@ -32,6 +32,7 @@ THE SOFTWARE.
 #include "OgreControllerManager.h"
 #include "OgreViewport.h"
 #include "OgreFroxelizer.h"
+#include "OgreWhiteBalance.h"
 
 namespace Ogre {
     //-----------------------------------------------------------------------------
@@ -53,6 +54,8 @@ namespace Ogre {
          mCameraPositionObjectSpaceDirty(true),
          mAmbientLight(ColourValue::Black),
          mShadowColour(ColourValue(0.25, 0.25, 0.25)),
+         mWhiteBalanceReferenceWhite(ColourValue::White),
+         mWhiteBalanceEnabled(false),
          mPassNumber(0),
          mSceneDepthRangeDirty(true),
          mLodCameraPositionDirty(true),
@@ -194,6 +197,7 @@ namespace Ogre {
         mSpotlightParamsArray.clear();
         mLightDirViewSpaceArray.clear();
         mLightDiffuseColourPowerScaledArray.clear();
+        invalidateAdaptedLightColours();
 
         for(size_t i = 0; i < ll->size() && i < OGRE_MAX_SIMULTANEOUS_LIGHTS; ++i)
         {
@@ -210,18 +214,51 @@ namespace Ogre {
     //-----------------------------------------------------------------------------
     const ColourValue& AutoParamDataSource::getLightDiffuseColour(size_t index) const
     {
-        return getLight(index).getDiffuseColour();
+        return getAdaptedLightColour(true, index);
     }
     //-----------------------------------------------------------------------------
     const ColourValue& AutoParamDataSource::getLightSpecularColour(size_t index) const
     {
-        return getLight(index).getSpecularColour();
+        return getAdaptedLightColour(false, index);
+    }
+    //-----------------------------------------------------------------------------
+    const ColourValue& AutoParamDataSource::getAdaptedLightColour(bool diffuse,
+                                                                   size_t index) const
+    {
+        const Light& light = getLight(index);
+        const ColourValue& original =
+            diffuse ? light.getDiffuseColour() : light.getSpecularColour();
+
+        if (!mWhiteBalanceEnabled)
+            return original;
+
+        // Out of range lights resolve to the blank light, no cache slot exists
+        if (!mCurrentLightList || index >= mCurrentLightList->size())
+            return original;
+
+        auto& cache = diffuse ? mAdaptedDiffuseColours : mAdaptedSpecularColours;
+
+        // The slot is invalidated together with the light list in
+        // setCurrentLightList(), so recompute only on the first request
+        if (!mAdaptedLightColoursValid[index])
+        {
+            cache[index] = WhiteBalance::adaptColour(original, mWhiteBalanceReferenceWhite);
+            mAdaptedLightColoursValid[index] = true;
+        }
+
+        return cache[index];
+    }
+    //-----------------------------------------------------------------------------
+    void AutoParamDataSource::invalidateAdaptedLightColours() const
+    {
+        for (size_t i = 0; i < OGRE_MAX_SIMULTANEOUS_LIGHTS; ++i)
+            mAdaptedLightColoursValid[i] = false;
     }
     //-----------------------------------------------------------------------------
     const ColourValue AutoParamDataSource::getLightDiffuseColourWithPower(size_t index) const
     {
+        ColourValue scaled(getLightDiffuseColour(index));
         const Light& l = getLight(index);
-        ColourValue scaled(l.getDiffuseColour());
         Real power = l.getPowerScale();
         // scale, but not alpha
         scaled.r *= power;
@@ -232,8 +269,8 @@ namespace Ogre {
     //-----------------------------------------------------------------------------
     const ColourValue AutoParamDataSource::getLightSpecularColourWithPower(size_t index) const
     {
+        ColourValue scaled(getLightSpecularColour(index));
         const Light& l = getLight(index);
-        ColourValue scaled(l.getSpecularColour());
         Real power = l.getPowerScale();
         // scale, but not alpha
         scaled.r *= power;
@@ -665,6 +702,26 @@ namespace Ogre {
     {
         mGpuParamsDirty |= GPV_GLOBAL;
         mAmbientLight = ambient;
+    }
+    //---------------------------------------------------------------------
+    void AutoParamDataSource::setWhiteBalanceEnabled(bool enabled)
+    {
+        if (mWhiteBalanceEnabled == enabled)
+            return;
+
+        mWhiteBalanceEnabled = enabled;
+        mGpuParamsDirty |= GPV_LIGHTS;
+        invalidateAdaptedLightColours();
+    }
+    //---------------------------------------------------------------------
+    void AutoParamDataSource::setWhiteBalanceReferenceWhite(const ColourValue& white)
+    {
+        if (mWhiteBalanceReferenceWhite == white)
+            return;
+
+        mWhiteBalanceReferenceWhite = white;
+        mGpuParamsDirty |= GPV_LIGHTS;
+        invalidateAdaptedLightColours();
     }
     //---------------------------------------------------------------------
     float AutoParamDataSource::getLightCount() const
