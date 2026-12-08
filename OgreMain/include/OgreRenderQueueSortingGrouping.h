@@ -54,8 +54,15 @@ namespace Ogre {
         Renderable* renderable;
         /// Pointer to the Pass
         Pass* pass;
+        /// Camera-axis depth, computed once before sorting
+        Real sortDepth;
+        /// Stable, content-derived tie-break key
+        uint32 stableSortKey;
 
-        RenderablePass(Renderable* rend, Pass* p) :renderable(rend), pass(p) {}
+        RenderablePass(Renderable* rend, Pass* p)
+            : renderable(rend), pass(p), sortDepth(0), stableSortKey(0)
+        {
+        }
     };
 
 

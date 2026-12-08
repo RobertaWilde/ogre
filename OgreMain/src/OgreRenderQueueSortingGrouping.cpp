@@ -28,37 +28,79 @@ THE SOFTWARE.
 #include "OgreStableHeaders.h"
 #include "OgreRenderQueueSortingGrouping.h"
 #include <algorithm>
+#include <cstring>
 #include <typeinfo>
 
 namespace Ogre {
 namespace {
-    /// Comparator to order objects by descending camera distance
+    uint32 hashString(uint32 hash, const String& value)
+    {
+        return value.empty() ? hash : FastHash(value.data(), value.size(), hash);
+    }
+
+    /// Stable key for renderables that cannot be separated by camera depth.
+    uint32 buildStableSortKey(const RenderablePass& entry,
+                              const Matrix4* transforms, size_t transformCount)
+    {
+        uint32 key = entry.renderable->getTransparentSortKey();
+        key = HashCombine(key, entry.pass->getHash());
+        key = HashCombine(key, entry.pass->getIndex());
+        key = hashString(key, entry.pass->getName());
+
+        const Technique* technique = entry.pass->getParent();
+        if (technique && technique->getParent())
+            key = hashString(key, technique->getParent()->getName());
+
+        key = FastHash(typeid(*entry.renderable).name(),
+                       strlen(typeid(*entry.renderable).name()), key);
+        for (size_t i = 0; i < transformCount; ++i)
+        {
+            for (size_t row = 0; row < 4; ++row)
+                for (size_t column = 0; column < 4; ++column)
+                    key = HashCombine(key, transforms[i][row][column]);
+        }
+        return key;
+    }
+
+    Real computeCameraAxisDepth(const Renderable* renderable, const Camera* camera,
+                                const Matrix4& transform)
+    {
+        const Vector3 position = transform.getTrans();
+        if (renderable->getUseIdentityView())
+            return -position.z;
+
+        const Vector3 relative = position - camera->getDerivedPosition();
+        return camera->getDerivedDirection().dotProduct(relative);
+    }
+
+    /// Comparator to order objects by descending camera-axis depth
     struct DistanceSortDescendingLess
     {
-        const Camera* camera;
-
-        DistanceSortDescendingLess(const Camera* cam)
-            : camera(cam)
-        {
-        }
-
         bool operator()(const RenderablePass& a, const RenderablePass& b) const
         {
-            const Real adist = a.renderable->getSquaredViewDepth(camera);
-            const Real bdist = b.renderable->getSquaredViewDepth(camera);
+            // Primary key: camera-axis depth, DESCENDING (far objects first).
+            // Unlike euclidean distance this matches the depth buffer ordering
+            // and therefore remains correct while the camera is rotated.
+            if (a.sortDepth != b.sortDepth)
+                return a.sortDepth > b.sortDepth;
 
-            // Primary key: distance, DESCENDING (far objects first).
-            // Exact compare (no tolerance) so the ordering stays transitive.
-            if (adist != bdist)
-                return adist > bdist;
+            // Equal depth: group by pass to reduce state changes, then use a
+            // content-derived key. Neither pass pointers nor insertion order
+            // can make the result differ between two application runs.
+            const uint32 ahash = a.pass->getHash();
+            const uint32 bhash = b.pass->getHash();
+            if (ahash != bhash)
+                return ahash < bhash;
+            return a.stableSortKey < b.stableSortKey;
+        }
+    };
 
-            // Equal distance: tie-break by pass hash. The hash is content-based
-            // and therefore stable across runs.
-            // If the hashes are also equal we return false here (and so does the
-            // mirrored call comp(b, a)) -> the elements are reported as
-            // *equivalent*, and std::stable_sort preserves their original,
-            // deterministic input order.
-            return a.pass->getHash() < b.pass->getHash();
+    /// Functor for accessing the precomputed stable tie-break key
+    struct RadixSortFunctorStableKey
+    {
+        uint32 operator()(const RenderablePass& p) const
+        {
+            return p.stableSortKey;
         }
     };
 
@@ -74,18 +116,11 @@ namespace {
     /// Functor for descending sort value 2 for radix sort (distance)
     struct RadixSortFunctorDistance
     {
-        const Camera* camera;
-
-        RadixSortFunctorDistance(const Camera* cam)
-            : camera(cam)
-        {
-        }
-
         float operator()(const RenderablePass& p) const
         {
-            // Sort DESCENDING by depth (ie far objects first), use negative distance
+            // Sort DESCENDING by depth (ie far objects first), use negative depth
             // here because radix sorter always dealing with accessing sort
-            return static_cast<float>(- p.renderable->getSquaredViewDepth(camera));
+            return static_cast<float>(-p.sortDepth);
         }
     };
 }
@@ -317,6 +352,8 @@ namespace {
     //-----------------------------------------------------------------------
     void QueuedRenderableCollection::sort(const Camera* cam)
     {
+        /// Radix sorter for accessing sort value 0 (stable tie-break)
+        static RadixSort<RenderablePassList, RenderablePass, uint32> msRadixSorter0;
         /// Radix sorter for accessing sort value 1 (Pass)
         static RadixSort<RenderablePassList, RenderablePass, uint32> msRadixSorter1;
         /// Radix sorter for sort value 2 (distance)
@@ -327,7 +364,21 @@ namespace {
         // acceptVisitor method, where we iterate in reverse in ascending mode
         if (mOrganisationMode & OM_SORT_DESCENDING)
         {
-            
+            std::vector<Matrix4> transforms;
+            for (auto& entry : mSortedDescending)
+            {
+                const size_t count = std::max<size_t>(
+                    1, entry.renderable->getNumWorldTransforms());
+                if (transforms.size() < count)
+                    transforms.resize(count);
+
+                entry.renderable->getWorldTransforms(transforms.data());
+                entry.sortDepth = computeCameraAxisDepth(
+                    entry.renderable, cam, transforms.front());
+                entry.stableSortKey = buildStableSortKey(
+                    entry, transforms.data(), count);
+            }
+
             // We can either use a stable_sort and the 'less' implementation,
             // or a 2-pass radix sort (once by pass, then by distance, since
             // radix sorting is inherently stable this will work)
@@ -341,16 +392,18 @@ namespace {
             
             if (mSortedDescending.size() > 2000)
             {
+                // sort by stable key
+                msRadixSorter0.sort(mSortedDescending, RadixSortFunctorStableKey());
                 // sort by pass
                 msRadixSorter1.sort(mSortedDescending, RadixSortFunctorPass());
                 // sort by depth
-                msRadixSorter2.sort(mSortedDescending, RadixSortFunctorDistance(cam));
+                msRadixSorter2.sort(mSortedDescending, RadixSortFunctorDistance());
             }
             else
             {
                 std::stable_sort(
                     mSortedDescending.begin(), mSortedDescending.end(), 
-                    DistanceSortDescendingLess(cam));
+                    DistanceSortDescendingLess());
             }
         }
         else if (mOrganisationMode & OM_PASS_GROUP)

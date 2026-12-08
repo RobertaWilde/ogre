@@ -597,6 +597,8 @@ namespace Ogre
             void getWorldTransforms(Matrix4* xform) const override;
             /** @copydoc Renderable::getSquaredViewDepth */
             Real getSquaredViewDepth(const Ogre::Camera *) const override;
+            /** @copydoc Renderable::getTransparentSortKey */
+            uint32 getTransparentSortKey() const override;
             /** @copydoc Renderable::getLights */
             const LightList &getLights(void) const override;
 

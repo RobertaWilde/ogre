@@ -211,6 +211,7 @@ namespace Ogre {
         void getWorldTransforms(Matrix4* xform) const override;
         unsigned short getNumWorldTransforms(void) const override;
         Real getSquaredViewDepth(const Camera* cam) const override;
+        uint32 getTransparentSortKey() const override;
         const LightList& getLights(void) const override;
         bool getCastsShadows(void) const override;
         /** Advanced method to get the temporarily blended vertex information

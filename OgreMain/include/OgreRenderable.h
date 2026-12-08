@@ -212,6 +212,16 @@ namespace Ogre {
         */
         virtual Real getSquaredViewDepth(const Camera* cam) const = 0;
 
+        /** Stable identity used to break ties when two transparent renderables
+            have the same camera depth.
+
+            The value must not depend on the process address space or on the
+            order in which resources were loaded. The default of zero is valid:
+            RenderQueue then augments it with the material/pass hash and the
+            renderable world transform.
+        */
+        virtual uint32 getTransparentSortKey() const { return 0; }
+
         /** Gets a list of lights, ordered relative to how close they are to this renderable.
 
             Directional lights, which have no position, will always be first on this list.
