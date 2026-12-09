@@ -90,6 +90,12 @@ if (OGRE_BUILD_TESTS)
         COMMAND $<TARGET_FILE_NAME:Test_Ogre>
         WORKING_DIRECTORY $<TARGET_FILE_DIR:Test_Ogre>)
 
+    add_executable(LightingConsistencyBench benchmark/LightingConsistencyBench.cpp)
+    target_link_libraries(LightingConsistencyBench OgreMain)
+    add_test(NAME LightingConsistencyBench
+        COMMAND LightingConsistencyBench
+        WORKING_DIRECTORY $<TARGET_FILE_DIR:LightingConsistencyBench>)
+
     if(OGRE_BUILD_COMPONENT_PYTHON)
         add_test(NAME Test_Python_Ogre
             COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/Python/ogre_test.py

@@ -1,0 +1,21 @@
+Note: Google Test filter = LightingConsistency.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from LightingConsistency
+[ RUN      ] LightingConsistency.TableHasFixedCapacityAndDoesNotGrowWithMaterials
+[       OK ] LightingConsistency.TableHasFixedCapacityAndDoesNotGrowWithMaterials (0 ms)
+[ RUN      ] LightingConsistency.SixDistanceAndSetupCombinationsHaveEqualBrightness
+[       OK ] LightingConsistency.SixDistanceAndSetupCombinationsHaveEqualBrightness (0 ms)
+[ RUN      ] LightingConsistency.ExplicitLightParametersUseSameSafeCurve
+[       OK ] LightingConsistency.ExplicitLightParametersUseSameSafeCurve (0 ms)
+[ RUN      ] LightingConsistency.AdversarialInputsDoNotCrashAndDiagnosticsAreObservable
+[       OK ] LightingConsistency.AdversarialInputsDoNotCrashAndDiagnosticsAreObservable (0 ms)
+[ RUN      ] LightingConsistency.ExtremeDistanceRatiosAvoidNaNInfinityAndHardClipping
+[       OK ] LightingConsistency.ExtremeDistanceRatiosAvoidNaNInfinityAndHardClipping (0 ms)
+[ RUN      ] LightingConsistency.ParallelCallsProduceIdenticalResultsWithoutSharedState
+[       OK ] LightingConsistency.ParallelCallsProduceIdenticalResultsWithoutSharedState (2 ms)
+[----------] 6 tests from LightingConsistency (3 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (3 ms total)
+[  PASSED  ] 6 tests.

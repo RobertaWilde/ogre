@@ -1,0 +1,4 @@
+matrix: six points verified, worst_target_error=1.192e-07
+threads: 16 workers x 10000 calls produced identical checksums
+performance: median=5.583 ns/call; 10000 calls/frame=0.0558 ms; sink=463629312.0
+LightingConsistencyBench: RESULT: PASS

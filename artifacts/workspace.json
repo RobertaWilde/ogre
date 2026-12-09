@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid74600",
+  "B": "/home/dev/feedback/uid74600",
+  "sha": "255891aa4e97053b5ed754f419e30e0b8a56c8e9",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "OGRECave",
+    "repo": "ogre",
+    "sha": "255891aa4e97053b5ed754f419e30e0b8a56c8e9"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "ogre",
+    "cloneUrl": "https://github.com/RobertaWilde/ogre.git"
+  },
+  "at": "2026-12-09T15:02:31.015Z"
+}
