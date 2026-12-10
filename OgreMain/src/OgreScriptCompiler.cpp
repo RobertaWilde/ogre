@@ -28,6 +28,7 @@ THE SOFTWARE.
 
 #include "OgreStableHeaders.h"
 #include "OgreScriptParser.h"
+#include "OgreScriptValidator.h"
 #include "OgreBuiltinScriptTranslators.h"
 #include "OgreComponents.h"
 
@@ -1643,8 +1644,32 @@ namespace Ogre
     //-----------------------------------------------------------------------
     void ScriptCompilerManager::parseScript(DataStreamPtr& stream, const String& groupName)
     {
-        ConcreteNodeListPtr nodes =
-            ScriptParser::parse(ScriptLexer::tokenize(stream->getAsString(), stream->getName()), stream->getName());
+        // Reject oversized streams before buffering their contents so the hard
+        // input cap cannot be bypassed by an unknown-length resource stream.
+        const ScriptValidationLimits defaultLimits;
+        if(stream->size() > defaultLimits.maxScriptBytes)
+        {
+            LogManager::getSingleton().logError(
+                StringUtil::format("ScriptValidator rejected %s: size %u bytes exceeds limit of %u bytes",
+                                   stream->getName().c_str(), (uint32)stream->size(),
+                                   (uint32)defaultLimits.maxScriptBytes));
+            return;
+        }
+
+        // Validate before anything reaches the compiler. A rejected script is
+        // refused outright with precise diagnostics instead of poisoning the
+        // whole scene with partially compiled materials. The validated CST is
+        // reused below so the accepted path stays a single lex/parse pass.
+        ScriptValidationResult validation =
+            ScriptValidator::validate(stream->getAsString(), stream->getName());
+        if(!validation.ok())
+        {
+            LogManager::getSingleton().logError("ScriptValidator rejected " + stream->getName() + ":\n" +
+                                                validation.formatReport());
+            return;
+        }
+
+        ConcreteNodeListPtr nodes = validation.getNodes();
         {
             // compile is not reentrant
             OGRE_LOCK_AUTO_MUTEX;

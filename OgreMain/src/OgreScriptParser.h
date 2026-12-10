@@ -46,6 +46,18 @@ namespace Ogre {
     public:
         static ConcreteNodeListPtr parse(const ScriptTokenList &tokens, const String& file);
         static ConcreteNodeListPtr parseChunk(const ScriptTokenList &tokens, const String& file);
+
+        /** Non-throwing parse entry used by the validation pipeline.
+
+            Grammar errors are returned as MISSING_FIELD / SYNTAX_ERROR
+            diagnostics with the 1-based line reported by the parser instead
+            of escaping as exceptions. Node count is bounded by the token
+            budget enforced in the lexer, since each concrete node derives
+            from at least one token.
+        */
+        static ConcreteNodeListPtr parse(const ScriptTokenList &tokens, const String& file,
+                                         const ScriptValidationLimits& limits,
+                                         ScriptValidationDiagnosticList& errors);
     private:
         static const ScriptToken *getToken(ScriptTokenList::const_iterator i, ScriptTokenList::const_iterator end, int offset);
         static ScriptTokenList::const_iterator skipNewlines(ScriptTokenList::const_iterator i, ScriptTokenList::const_iterator end);

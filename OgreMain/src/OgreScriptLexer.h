@@ -29,6 +29,8 @@ THE SOFTWARE.
 #ifndef __ScriptLexer_H_
 #define __ScriptLexer_H_
 
+#include "OgreScriptValidator.h"
+
 namespace Ogre {
 
     /** \addtogroup Core
@@ -72,8 +74,23 @@ namespace Ogre {
     public:
         /** Tokenizes the given input and returns the list of tokens found */
         static ScriptTokenList tokenize(const String &str, const String &source);
+
+        /** Tokenizes the input while enforcing explicit resource limits.
+
+            Unlike tokenize(), this overload never logs and never throws:
+            every lexical failure (unbalanced braces, unterminated strings,
+            excessive depth or token counts) is reported through @p errors
+            together with the 1-based line where it occurred. The returned
+            list may be partial and must not be used when @p errors is
+            non-empty.
+        */
+        static ScriptTokenList tokenize(const String &str, const String &source,
+                                        const ScriptValidationLimits& limits,
+                                        ScriptValidationDiagnosticList& errors);
     private: // Private utility operations
-        static ScriptTokenList _tokenize(const String &str, const char* source, String& error);
+        static ScriptTokenList _tokenize(const String &str, const char* source, String& error,
+                                         const ScriptValidationLimits* limits = 0,
+                                         ScriptValidationDiagnosticList* diagnostics = 0);
         static void setToken(const String &lexeme, uint32 line, ScriptTokenList& tokens);
         static bool isWhitespace(Ogre::String::value_type c);
         static bool isNewline(Ogre::String::value_type c);

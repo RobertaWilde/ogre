@@ -38,6 +38,74 @@ namespace Ogre
         return trim ? str.substr(1, str.size() - 2) : str;
     }
 
+    // The existing grammar checks embed their location as "... at line N" or
+    // "... line N" inside the exception text. Recover that number so the
+    // validator can report the exact position instead of an unknown line.
+    static uint32 extractLine(const String& message)
+    {
+        const String marker = "line ";
+        size_t pos = message.rfind(marker);
+        if(pos == String::npos)
+            return 0;
+
+        pos += marker.size();
+        uint32 line = 0;
+        bool any = false;
+        while(pos < message.size() && isdigit(static_cast<unsigned char>(message[pos])))
+        {
+            line = line * 10u + static_cast<uint32>(message[pos] - '0');
+            any = true;
+            ++pos;
+        }
+        return any ? line : 0;
+    }
+
+    ConcreteNodeListPtr ScriptParser::parse(const ScriptTokenList &tokens, const String& file,
+                                            const ScriptValidationLimits& limits,
+                                            ScriptValidationDiagnosticList& errors)
+    {
+        if(tokens.size() > limits.maxTokens)
+        {
+            errors.emplace_back(ScriptValidationDiagnostic::RESOURCE_LIMIT, file, 0,
+                                StringUtil::format("token limit (%u) exceeded in %s",
+                                                   (uint32)limits.maxTokens, file.c_str()));
+            return ConcreteNodeListPtr();
+        }
+
+        try
+        {
+            ConcreteNodeListPtr nodes = parse(tokens, file);
+
+            // Every concrete node is produced from at least one token, so the
+            // token budget enforced by the lexer is a hard upper bound on node
+            // count. Surface a dedicated node-limit diagnostic when that bound
+            // is the tighter of the two configured limits.
+            if(tokens.size() > limits.maxNodes)
+            {
+                errors.emplace_back(ScriptValidationDiagnostic::RESOURCE_LIMIT, file, 0,
+                                    StringUtil::format("node limit (%u) exceeded in %s",
+                                                       (uint32)limits.maxNodes, file.c_str()));
+                return ConcreteNodeListPtr();
+            }
+            return nodes;
+        }
+        catch(const Exception& e)
+        {
+            const String description = e.getDescription();
+            const uint32 line = extractLine(description);
+            const bool missingField = description.find("expected") != String::npos;
+            errors.emplace_back(missingField ? ScriptValidationDiagnostic::MISSING_FIELD
+                                             : ScriptValidationDiagnostic::SYNTAX_ERROR,
+                                file, line, description);
+        }
+        catch(const std::exception& e)
+        {
+            errors.emplace_back(ScriptValidationDiagnostic::SYNTAX_ERROR, file, 0, e.what());
+        }
+
+        return ConcreteNodeListPtr();
+    }
+
     ConcreteNodeListPtr ScriptParser::parse(const ScriptTokenList &tokens, const String& file)
     {
         auto nodes = std::make_shared<ConcreteNodeList>();

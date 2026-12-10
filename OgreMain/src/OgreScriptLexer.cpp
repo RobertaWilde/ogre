@@ -42,7 +42,23 @@ namespace Ogre {
         return ret;
     }
 
-    ScriptTokenList ScriptLexer::_tokenize(const String &str, const char* source, String& error)
+    ScriptTokenList ScriptLexer::tokenize(const String &str, const String& source,
+                                          const ScriptValidationLimits& limits,
+                                          ScriptValidationDiagnosticList& errors)
+    {
+        String error;
+        ScriptTokenList tokens = _tokenize(str, source.c_str(), error, &limits, &errors);
+
+        // _tokenize already emitted a structured diagnostic for every lexical
+        // failure; the legacy string is only populated for the old overload.
+        (void)error;
+
+        return tokens;
+    }
+
+    ScriptTokenList ScriptLexer::_tokenize(const String &str, const char* source, String& error,
+                                           const ScriptValidationLimits* limits,
+                                           ScriptValidationDiagnosticList* diagnostics)
     {
         // State enums
         enum{ READY = 0, COMMENT, MULTICOMMENT, WORD, QUOTE, VAR, POSSIBLECOMMENT };
@@ -54,12 +70,39 @@ namespace Ogre {
         String lexeme;
         uint32 line = 1, state = READY, lastQuote = 0, firstOpenBrace = 0, braceLayer = 0;
         ScriptTokenList tokens;
+        const uint32 maxBraceLayer = limits ? limits->maxBraceDepth : MAX_BRACE_LAYER;
+
+        // Emits a structured diagnostic when a bounded caller is attached and
+        // always mirrors the message into the legacy error string.
+        auto report = [&](ScriptValidationDiagnostic::Code code, uint32 atLine, const String& message)
+        {
+            if(diagnostics)
+                diagnostics->emplace_back(code, source ? source : "", atLine, message);
+            if(error.empty())
+                error = message;
+        };
 
         // Iterate over the input
         for(char i : str)
         {
             lastc = c;
             c = i;
+
+            // Reject binary/non-text content inline instead of requiring a
+            // separate pre-scan of the whole input. Only the bounded entry
+            // point supplies a diagnostics sink, so the legacy tokenize() path
+            // keeps its exact historical behaviour.
+            if(diagnostics)
+            {
+                unsigned char byte = static_cast<unsigned char>(c);
+                if(byte == 0 || (byte < 0x20 && c != '\t' && c != '\n' && c != '\r'))
+                {
+                    report(ScriptValidationDiagnostic::BINARY_CONTENT, line,
+                           StringUtil::format("non-text control character (0x%02X) at %s:%d",
+                                              byte, source, line));
+                    return tokens;
+                }
+            }
 
             if(c == quote)
                 lastQuote = line;
@@ -71,10 +114,11 @@ namespace Ogre {
                     if(braceLayer == 0)
                         firstOpenBrace = line;
 
-                    if (braceLayer >= MAX_BRACE_LAYER)
+                    if (braceLayer >= maxBraceLayer)
                     {
-                        error = StringUtil::format("too deeply nested open brackets '{' (max %u) at %s:%d",
-                                                   MAX_BRACE_LAYER, source, line);
+                        report(ScriptValidationDiagnostic::NESTING_TOO_DEEP, line,
+                               StringUtil::format("too deeply nested open brackets '{' (max %u) at %s:%d",
+                                                  maxBraceLayer, source, line));
                         return tokens;
                     }
 
@@ -84,9 +128,9 @@ namespace Ogre {
                 {
                     if (braceLayer == 0)
                     {
-                        error = StringUtil::format(
+                        report(ScriptValidationDiagnostic::MISMATCHED_BRACE, line, StringUtil::format(
                             "no matching open bracket '{' found for close bracket '}' at %s:%d", source,
-                            line);
+                            line));
                         return tokens;
                     }
 
@@ -244,6 +288,16 @@ namespace Ogre {
             // Separate check for newlines just to track line numbers
             if(c == cr || (c == lf && lastc != cr))
                 line++;
+
+            // Hard token budget. A single unterminated lexeme is bounded by the
+            // overall input size, so only fully emitted tokens need counting.
+            if(limits && tokens.size() >= limits->maxTokens)
+            {
+                report(ScriptValidationDiagnostic::RESOURCE_LIMIT, line,
+                       StringUtil::format("token limit (%u) exceeded at %s:%d",
+                                          (uint32)limits->maxTokens, source, line));
+                return tokens;
+            }
         }
 
         // Check for valid exit states
@@ -256,7 +310,8 @@ namespace Ogre {
         {
             if(state == QUOTE)
             {
-                error = StringUtil::format("no matching \" found for \" at %s:%d", source, lastQuote);
+                report(ScriptValidationDiagnostic::UNTERMINATED_CONSTRUCT, lastQuote,
+                       StringUtil::format("no matching \" found for \" at %s:%d", source, lastQuote));
                 return tokens;
             }
         }
@@ -264,14 +319,15 @@ namespace Ogre {
         // Check that all opened brackets have been closed
         if (braceLayer == 1)
         {
-            error = StringUtil::format("no matching closing bracket '}' for open bracket '{' at %s:%d",
-                                       source, firstOpenBrace);
+            report(ScriptValidationDiagnostic::MISMATCHED_BRACE, firstOpenBrace,
+                   StringUtil::format("no matching closing bracket '}' for open bracket '{' at %s:%d",
+                                      source, firstOpenBrace));
         }
         else if (braceLayer > 1)
         {
-            error = StringUtil::format(
+            report(ScriptValidationDiagnostic::MISMATCHED_BRACE, firstOpenBrace, StringUtil::format(
                 "too many open brackets (%d) '{' without matching closing bracket '}' in %s", braceLayer,
-                source);
+                source));
         }
        
         return tokens;
