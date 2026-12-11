@@ -52,6 +52,7 @@ THE SOFTWARE.
 #include "OgreConfigFile.h"
 #include "OgreControllerManager.h"
 #include "OgreDataStream.h"
+#include "OgreDayNightCycle.h"
 #include "OgreEntity.h"
 #include "OgreException.h"
 #include "OgreFrameListener.h"

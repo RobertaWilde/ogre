@@ -1,0 +1,2 @@
+DayNightCycleBench: table_ns_per_sample=14.333 legacy_ns_per_sample=15.962 ratio=0.898 allocations_per_sample=0 checksum=1951339.766445
+DayNightCycleBench: PASS
