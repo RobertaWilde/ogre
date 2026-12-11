@@ -90,6 +90,12 @@ if (OGRE_BUILD_TESTS)
         COMMAND $<TARGET_FILE_NAME:Test_Ogre>
         WORKING_DIRECTORY $<TARGET_FILE_DIR:Test_Ogre>)
 
+    add_executable(AnimationStateBlenderBench benchmark/AnimationStateBlenderBench.cpp)
+    target_link_libraries(AnimationStateBlenderBench OgreMain)
+    add_test(NAME AnimationStateBlenderBench
+        COMMAND $<TARGET_FILE_NAME:AnimationStateBlenderBench>
+        WORKING_DIRECTORY $<TARGET_FILE_DIR:AnimationStateBlenderBench>)
+
     if(OGRE_BUILD_COMPONENT_PYTHON)
         add_test(NAME Test_Python_Ogre
             COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/Python/ogre_test.py

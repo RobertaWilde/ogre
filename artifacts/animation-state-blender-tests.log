@@ -1,0 +1,21 @@
+Note: Google Test filter = AnimationStateBlenderTests.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from AnimationStateBlenderTests
+[ RUN      ] AnimationStateBlenderTests.SwitchIsContinuousAcrossEveryOrderedPair
+[       OK ] AnimationStateBlenderTests.SwitchIsContinuousAcrossEveryOrderedPair (3 ms)
+[ RUN      ] AnimationStateBlenderTests.InterruptedTransitionsDoNotJump
+[       OK ] AnimationStateBlenderTests.InterruptedTransitionsDoNotJump (4 ms)
+[ RUN      ] AnimationStateBlenderTests.TenThousandSwitchesDoNotDrift
+[       OK ] AnimationStateBlenderTests.TenThousandSwitchesDoNotDrift (9 ms)
+[ RUN      ] AnimationStateBlenderTests.PoseFallbackKeepsBurstsContinuousAndBounded
+[       OK ] AnimationStateBlenderTests.PoseFallbackKeepsBurstsContinuousAndBounded (3 ms)
+[ RUN      ] AnimationStateBlenderTests.InvalidInputAndSnapshotsAreTransactional
+[       OK ] AnimationStateBlenderTests.InvalidInputAndSnapshotsAreTransactional (1 ms)
+[ RUN      ] AnimationStateBlenderTests.ManyCharactersUpdateWithoutSharedContention
+[       OK ] AnimationStateBlenderTests.ManyCharactersUpdateWithoutSharedContention (9 ms)
+[----------] 6 tests from AnimationStateBlenderTests (30 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (30 ms total)
+[  PASSED  ] 6 tests.

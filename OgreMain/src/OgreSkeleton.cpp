@@ -40,14 +40,17 @@ namespace Ogre {
     Skeleton::Skeleton(const String& name, ResourceHandle handle, const String& group)
         : Resource(name, handle, group),
         mBlendState(ANIMBLEND_AVERAGE),
-        mManualBonesDirty(false)
+        mManualBonesDirty(false),
+        mAnimationPoseOverrideWeight(0.0f)
     {
     }
     //---------------------------------------------------------------------
     Skeleton::Skeleton(ResourceManager* creator, const String& name, ResourceHandle handle,
         const String& group, bool isManual, ManualResourceLoader* loader) 
         : Resource(creator, name, handle, group, isManual, loader), 
-        mBlendState(ANIMBLEND_AVERAGE)
+        mBlendState(ANIMBLEND_AVERAGE),
+        mManualBonesDirty(false),
+        mAnimationPoseOverrideWeight(0.0f)
         // set animation blending to weighted, not cumulative
     {
         if (createParamDictionary("Skeleton"))
@@ -94,6 +97,8 @@ namespace Ogre {
         mRootBones.clear();
         mManualBones.clear();
         mManualBonesDirty = false;
+        mAnimationPoseOverride.clear();
+        mAnimationPoseOverrideWeight = 0.0f;
 
         // Destroy animations
         for (auto& ai : mAnimationsList)
@@ -216,7 +221,59 @@ namespace Ogre {
             }
         }
 
+        if (!mAnimationPoseOverride.empty() &&
+            mAnimationPoseOverride.size() == mBoneList.size() &&
+            mAnimationPoseOverrideWeight < 1.0f)
+        {
+            const Real weight = Math::Clamp(mAnimationPoseOverrideWeight, Real(0), Real(1));
+            for (size_t boneIndex = 0; boneIndex < mBoneList.size(); ++boneIndex)
+            {
+                Bone* bone = mBoneList[boneIndex];
+                const BonePose& from = mAnimationPoseOverride[boneIndex];
+                if (weight <= 0.0f)
+                {
+                    bone->setPosition(from.position);
+                    bone->setOrientation(from.orientation);
+                    bone->setScale(from.scale);
+                }
+                else
+                {
+                    bone->setPosition(Math::lerp(from.position, bone->getPosition(), weight));
+                    bone->setOrientation(Quaternion::nlerp(weight, from.orientation,
+                                                           bone->getOrientation(), true));
+                    bone->setScale(Math::lerp(from.scale, bone->getScale(), weight));
+                }
+            }
+        }
+    }
+    //---------------------------------------------------------------------
+    void Skeleton::_setAnimationPoseOverride(const BonePose* poses, size_t count)
+    {
+        if (!poses || count != mBoneList.size())
+        {
+            _clearAnimationPoseOverride();
+            return;
+        }
 
+        mAnimationPoseOverride.assign(poses, poses + count);
+        mAnimationPoseOverrideWeight = 0.0f;
+        _notifyManualBonesDirty();
+    }
+    //---------------------------------------------------------------------
+    void Skeleton::_setAnimationPoseOverrideWeight(Real weight)
+    {
+        if (mAnimationPoseOverride.empty())
+            return;
+
+        mAnimationPoseOverrideWeight = Math::Clamp(weight, Real(0), Real(1));
+        _notifyManualBonesDirty();
+    }
+    //---------------------------------------------------------------------
+    void Skeleton::_clearAnimationPoseOverride(void)
+    {
+        mAnimationPoseOverride.clear();
+        mAnimationPoseOverrideWeight = 0.0f;
+        _notifyManualBonesDirty();
     }
     //---------------------------------------------------------------------
     void Skeleton::setBindingPose(void)

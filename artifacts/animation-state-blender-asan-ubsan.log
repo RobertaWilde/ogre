@@ -1,0 +1,250 @@
+Running main() from /home/dev/local/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = AnimationStateBlenderTests.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from AnimationStateBlenderTests
+[ RUN      ] AnimationStateBlenderTests.SwitchIsContinuousAcrossEveryOrderedPair
+Creating resource group General
+Creating resource group OgreInternal
+Creating resource group OgreAutodetect
+SceneManagerFactory for type 'DefaultSceneManager' registered.
+Registering ResourceManager for type Material
+Registering ResourceManager for type Mesh
+Registering ResourceManager for type Skeleton
+MovableObjectFactory for type 'ParticleSystem' registered.
+ArchiveFactory for type 'FileSystem' registered
+ArchiveFactory for type 'Zip' registered
+ArchiveFactory for type 'EmbeddedZip' registered
+DDS codec registering
+ETC codec registering
+ASTC codec registering
+Registering ResourceManager for type GpuProgram
+Registering ResourceManager for type Compositor
+MovableObjectFactory for type 'Entity' registered.
+MovableObjectFactory for type 'Light' registered.
+MovableObjectFactory for type 'BillboardSet' registered.
+MovableObjectFactory for type 'ManualObject' registered.
+MovableObjectFactory for type 'BillboardChain' registered.
+MovableObjectFactory for type 'RibbonTrail' registered.
+MovableObjectFactory for type 'StaticGeometry' registered.
+MovableObjectFactory for type 'Rectangle2D' registered.
+*-*-* OGRE Initialising
+*-*-* Version 14.6.5 (Tsathoggua)
+Creating resource group Essential
+Added resource location '/home/dev/feedback/uid82163/Media/packs/SdkTrays.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/packs/profiler.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/Main' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/RTShaderLib' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/Terrain/' of type 'FileSystem' to resource group 'OgreInternal'
+*-*-* OGRE Shutdown
+Unregistering ResourceManager for type Compositor
+Unregistering ResourceManager for type Material
+Unregistering ResourceManager for type GpuProgram
+Unregistering ResourceManager for type Skeleton
+Unregistering ResourceManager for type Mesh
+[       OK ] AnimationStateBlenderTests.SwitchIsContinuousAcrossEveryOrderedPair (10 ms)
+[ RUN      ] AnimationStateBlenderTests.InterruptedTransitionsDoNotJump
+Creating resource group General
+Creating resource group OgreInternal
+Creating resource group OgreAutodetect
+SceneManagerFactory for type 'DefaultSceneManager' registered.
+Registering ResourceManager for type Material
+Registering ResourceManager for type Mesh
+Registering ResourceManager for type Skeleton
+MovableObjectFactory for type 'ParticleSystem' registered.
+ArchiveFactory for type 'FileSystem' registered
+ArchiveFactory for type 'Zip' registered
+ArchiveFactory for type 'EmbeddedZip' registered
+DDS codec registering
+ETC codec registering
+ASTC codec registering
+Registering ResourceManager for type GpuProgram
+Registering ResourceManager for type Compositor
+MovableObjectFactory for type 'Entity' registered.
+MovableObjectFactory for type 'Light' registered.
+MovableObjectFactory for type 'BillboardSet' registered.
+MovableObjectFactory for type 'ManualObject' registered.
+MovableObjectFactory for type 'BillboardChain' registered.
+MovableObjectFactory for type 'RibbonTrail' registered.
+MovableObjectFactory for type 'StaticGeometry' registered.
+MovableObjectFactory for type 'Rectangle2D' registered.
+*-*-* OGRE Initialising
+*-*-* Version 14.6.5 (Tsathoggua)
+Creating resource group Essential
+Added resource location '/home/dev/feedback/uid82163/Media/packs/SdkTrays.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/packs/profiler.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/Main' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/RTShaderLib' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/Terrain/' of type 'FileSystem' to resource group 'OgreInternal'
+*-*-* OGRE Shutdown
+Unregistering ResourceManager for type Compositor
+Unregistering ResourceManager for type Material
+Unregistering ResourceManager for type GpuProgram
+Unregistering ResourceManager for type Skeleton
+Unregistering ResourceManager for type Mesh
+[       OK ] AnimationStateBlenderTests.InterruptedTransitionsDoNotJump (6 ms)
+[ RUN      ] AnimationStateBlenderTests.TenThousandSwitchesDoNotDrift
+Creating resource group General
+Creating resource group OgreInternal
+Creating resource group OgreAutodetect
+SceneManagerFactory for type 'DefaultSceneManager' registered.
+Registering ResourceManager for type Material
+Registering ResourceManager for type Mesh
+Registering ResourceManager for type Skeleton
+MovableObjectFactory for type 'ParticleSystem' registered.
+ArchiveFactory for type 'FileSystem' registered
+ArchiveFactory for type 'Zip' registered
+ArchiveFactory for type 'EmbeddedZip' registered
+DDS codec registering
+ETC codec registering
+ASTC codec registering
+Registering ResourceManager for type GpuProgram
+Registering ResourceManager for type Compositor
+MovableObjectFactory for type 'Entity' registered.
+MovableObjectFactory for type 'Light' registered.
+MovableObjectFactory for type 'BillboardSet' registered.
+MovableObjectFactory for type 'ManualObject' registered.
+MovableObjectFactory for type 'BillboardChain' registered.
+MovableObjectFactory for type 'RibbonTrail' registered.
+MovableObjectFactory for type 'StaticGeometry' registered.
+MovableObjectFactory for type 'Rectangle2D' registered.
+*-*-* OGRE Initialising
+*-*-* Version 14.6.5 (Tsathoggua)
+Creating resource group Essential
+Added resource location '/home/dev/feedback/uid82163/Media/packs/SdkTrays.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/packs/profiler.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/Main' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/RTShaderLib' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/Terrain/' of type 'FileSystem' to resource group 'OgreInternal'
+*-*-* OGRE Shutdown
+Unregistering ResourceManager for type Compositor
+Unregistering ResourceManager for type Material
+Unregistering ResourceManager for type GpuProgram
+Unregistering ResourceManager for type Skeleton
+Unregistering ResourceManager for type Mesh
+[       OK ] AnimationStateBlenderTests.TenThousandSwitchesDoNotDrift (36 ms)
+[ RUN      ] AnimationStateBlenderTests.PoseFallbackKeepsBurstsContinuousAndBounded
+Creating resource group General
+Creating resource group OgreInternal
+Creating resource group OgreAutodetect
+SceneManagerFactory for type 'DefaultSceneManager' registered.
+Registering ResourceManager for type Material
+Registering ResourceManager for type Mesh
+Registering ResourceManager for type Skeleton
+MovableObjectFactory for type 'ParticleSystem' registered.
+ArchiveFactory for type 'FileSystem' registered
+ArchiveFactory for type 'Zip' registered
+ArchiveFactory for type 'EmbeddedZip' registered
+DDS codec registering
+ETC codec registering
+ASTC codec registering
+Registering ResourceManager for type GpuProgram
+Registering ResourceManager for type Compositor
+MovableObjectFactory for type 'Entity' registered.
+MovableObjectFactory for type 'Light' registered.
+MovableObjectFactory for type 'BillboardSet' registered.
+MovableObjectFactory for type 'ManualObject' registered.
+MovableObjectFactory for type 'BillboardChain' registered.
+MovableObjectFactory for type 'RibbonTrail' registered.
+MovableObjectFactory for type 'StaticGeometry' registered.
+MovableObjectFactory for type 'Rectangle2D' registered.
+*-*-* OGRE Initialising
+*-*-* Version 14.6.5 (Tsathoggua)
+Creating resource group Essential
+Added resource location '/home/dev/feedback/uid82163/Media/packs/SdkTrays.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/packs/profiler.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/Main' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/RTShaderLib' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/Terrain/' of type 'FileSystem' to resource group 'OgreInternal'
+*-*-* OGRE Shutdown
+Unregistering ResourceManager for type Compositor
+Unregistering ResourceManager for type Material
+Unregistering ResourceManager for type GpuProgram
+Unregistering ResourceManager for type Skeleton
+Unregistering ResourceManager for type Mesh
+[       OK ] AnimationStateBlenderTests.PoseFallbackKeepsBurstsContinuousAndBounded (17 ms)
+[ RUN      ] AnimationStateBlenderTests.InvalidInputAndSnapshotsAreTransactional
+Creating resource group General
+Creating resource group OgreInternal
+Creating resource group OgreAutodetect
+SceneManagerFactory for type 'DefaultSceneManager' registered.
+Registering ResourceManager for type Material
+Registering ResourceManager for type Mesh
+Registering ResourceManager for type Skeleton
+MovableObjectFactory for type 'ParticleSystem' registered.
+ArchiveFactory for type 'FileSystem' registered
+ArchiveFactory for type 'Zip' registered
+ArchiveFactory for type 'EmbeddedZip' registered
+DDS codec registering
+ETC codec registering
+ASTC codec registering
+Registering ResourceManager for type GpuProgram
+Registering ResourceManager for type Compositor
+MovableObjectFactory for type 'Entity' registered.
+MovableObjectFactory for type 'Light' registered.
+MovableObjectFactory for type 'BillboardSet' registered.
+MovableObjectFactory for type 'ManualObject' registered.
+MovableObjectFactory for type 'BillboardChain' registered.
+MovableObjectFactory for type 'RibbonTrail' registered.
+MovableObjectFactory for type 'StaticGeometry' registered.
+MovableObjectFactory for type 'Rectangle2D' registered.
+*-*-* OGRE Initialising
+*-*-* Version 14.6.5 (Tsathoggua)
+Creating resource group Essential
+Added resource location '/home/dev/feedback/uid82163/Media/packs/SdkTrays.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/packs/profiler.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/Main' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/RTShaderLib' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/Terrain/' of type 'FileSystem' to resource group 'OgreInternal'
+*-*-* OGRE Shutdown
+Unregistering ResourceManager for type Compositor
+Unregistering ResourceManager for type Material
+Unregistering ResourceManager for type GpuProgram
+Unregistering ResourceManager for type Skeleton
+Unregistering ResourceManager for type Mesh
+[       OK ] AnimationStateBlenderTests.InvalidInputAndSnapshotsAreTransactional (3 ms)
+[ RUN      ] AnimationStateBlenderTests.ManyCharactersUpdateWithoutSharedContention
+Creating resource group General
+Creating resource group OgreInternal
+Creating resource group OgreAutodetect
+SceneManagerFactory for type 'DefaultSceneManager' registered.
+Registering ResourceManager for type Material
+Registering ResourceManager for type Mesh
+Registering ResourceManager for type Skeleton
+MovableObjectFactory for type 'ParticleSystem' registered.
+ArchiveFactory for type 'FileSystem' registered
+ArchiveFactory for type 'Zip' registered
+ArchiveFactory for type 'EmbeddedZip' registered
+DDS codec registering
+ETC codec registering
+ASTC codec registering
+Registering ResourceManager for type GpuProgram
+Registering ResourceManager for type Compositor
+MovableObjectFactory for type 'Entity' registered.
+MovableObjectFactory for type 'Light' registered.
+MovableObjectFactory for type 'BillboardSet' registered.
+MovableObjectFactory for type 'ManualObject' registered.
+MovableObjectFactory for type 'BillboardChain' registered.
+MovableObjectFactory for type 'RibbonTrail' registered.
+MovableObjectFactory for type 'StaticGeometry' registered.
+MovableObjectFactory for type 'Rectangle2D' registered.
+*-*-* OGRE Initialising
+*-*-* Version 14.6.5 (Tsathoggua)
+Creating resource group Essential
+Added resource location '/home/dev/feedback/uid82163/Media/packs/SdkTrays.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/packs/profiler.zip' of type 'Zip' to resource group 'Essential'
+Added resource location '/home/dev/feedback/uid82163/Media/Main' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/RTShaderLib' of type 'FileSystem' to resource group 'OgreInternal'
+Added resource location '/home/dev/feedback/uid82163/Media/Terrain/' of type 'FileSystem' to resource group 'OgreInternal'
+*-*-* OGRE Shutdown
+Unregistering ResourceManager for type Compositor
+Unregistering ResourceManager for type Material
+Unregistering ResourceManager for type GpuProgram
+Unregistering ResourceManager for type Skeleton
+Unregistering ResourceManager for type Mesh
+[       OK ] AnimationStateBlenderTests.ManyCharactersUpdateWithoutSharedContention (57 ms)
+[----------] 6 tests from AnimationStateBlenderTests (131 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (131 ms total)
+[  PASSED  ] 6 tests.

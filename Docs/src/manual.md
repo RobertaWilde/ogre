@@ -803,6 +803,22 @@ When an entity with any kind of animation is created, an 'animation state' objec
 
 You can retrieve a pointer to the Ogre::AnimationState object by calling Ogre::Entity::getAnimationState. You can then call methods on this returned object to update the animation, probably in the @c frameStarted event. Each AnimationState needs to be enabled using the @c setEnabled method before the animation it refers to will take effect. AnimationState also has a very simple method @c addTime which allows you to alter the animation position incrementally, and it will automatically loop for you. addTime can take positive or negative values (so you can reverse the animation if you want).
 
+## Animation Transitions {#Animation-Transitions}
+
+Switching states by changing @c setEnabled and @c setWeight directly snaps the pose.  Use Ogre::AnimationStateBlender when a character must move continuously between animations.  A new target enters with zero weight at the switch instant and then fades in from an absolute elapsed time, so interrupting another fade does not accumulate weight error.
+
+```cpp
+Ogre::AnimationStateBlender blender(entity);
+
+// Start a 0.2 second transition. The current pose is preserved on this frame.
+blender.play("Run", 0.2f);
+
+// Call once per frame, before the entity's skeleton is evaluated.
+blender.update(frameDeltaSeconds);
+```
+
+By default the blender owns every state of the entity.  For layered characters, use separate blenders with disjoint @c Settings::managedAnimations lists for the base, upper body and hand layers.  Each blender has no shared mutable state or lock, so many characters can be updated independently.  If a burst of interrupted switches would exceed @c Settings::maxActiveStates, the controller captures the exact local pose and fades from that snapshot instead of growing the active state list without bound.
+
 
 # Skeletal Animation {#Skeletal-Animation}
 

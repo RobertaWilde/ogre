@@ -268,6 +268,34 @@ namespace Ogre {
         */
         virtual void setAnimationState(const AnimationStateSet& animSet);
 
+        /// A local bone transform captured for pose-preserving animation transitions.
+        struct BonePose
+        {
+            Vector3 position;
+            Quaternion orientation;
+            Vector3 scale;
+        };
+
+        /** Installs a local-space pose that is blended over the animation result.
+
+            `poses` must contain one entry per bone, indexed by bone handle.  A weight
+            of zero reproduces the captured pose exactly, while a weight of one leaves
+            the normally applied animation untouched.  The skeleton keeps a copy of
+            the pose, so the source may be released after this call.
+
+            This is an internal helper for AnimationStateBlender.  It exists so that a
+            transition can be applied after Skeleton::setAnimationState has evaluated
+            the target animation, without relying on an ordering-sensitive extra pass
+            over the skeleton from application code.
+        */
+        void _setAnimationPoseOverride(const BonePose* poses, size_t count);
+        /// Updates the weight of the pose installed by _setAnimationPoseOverride.
+        void _setAnimationPoseOverrideWeight(Real weight);
+        /// Removes any pose installed by _setAnimationPoseOverride.
+        void _clearAnimationPoseOverride(void);
+        /// Returns whether a pose override is currently installed.
+        bool hasAnimationPoseOverride(void) const { return !mAnimationPoseOverride.empty(); }
+
 
         /** Initialise an animation set suitable for use with this skeleton. 
 
@@ -452,6 +480,10 @@ namespace Ogre {
         bool mManualBonesDirty;
         /// Storage of bones, indexed by bone handle
         BoneList mBoneList;
+
+        /// Optional local-space pose blended over the animation result
+        std::vector<BonePose> mAnimationPoseOverride;
+        Real mAnimationPoseOverrideWeight;
 
         /** Internal method which parses the bones to derive the root bone. 
 

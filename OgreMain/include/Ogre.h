@@ -32,6 +32,7 @@ THE SOFTWARE.
 
 #include "OgreAnimation.h"
 #include "OgreAnimationState.h"
+#include "OgreAnimationStateBlender.h"
 #include "OgreAnimationTrack.h"
 #include "OgreAny.h"
 #include "OgreArchive.h"
